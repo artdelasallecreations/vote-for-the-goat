@@ -4,32 +4,41 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101018">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="description" content="Vote head-to-head, explore the arenas, and help the community decide who is the Greatest of All Time.">
 <title>Vote for the GOAT</title>
 <style>
 :root {
-  --bg:#101018;
-  --panel:#1b1b27;
-  --muted:#a4a4b5;
-  --lime:#c8ff35;
-  --pink:#ff4f91;
-  --white:#fff;
+  --bg:#0b0c0f;
+  --panel:#15171c;
+  --muted:#a5a7ad;
+  --lime:#d7b56d;
+  --pink:#b98a52;
+  --white:#f5f3ee;
+  --line:#303238;
+  --gold-soft:#ead6a6;
 }
 * { box-sizing:border-box; }
 body {
   margin:0;
-  background:var(--bg);
+  background:radial-gradient(ellipse at 50% -18%,#252019 0%,var(--bg) 52%);
   color:var(--white);
-  font-family:Arial,Helvetica,sans-serif;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:.01em;
 }
 header {
-  padding:22px 6%;
+  padding:18px 6%;
   display:flex;
   justify-content:space-between;
   align-items:center;
-  border-bottom:1px solid #30303d;
+  border-bottom:1px solid #303238;
+  background:rgba(11,12,15,.88);
+  backdrop-filter:blur(14px);
 }
-.logo { font-size:23px; font-weight:900; letter-spacing:-1px; }
+.logo { display:flex; align-items:center; gap:11px; font-size:19px; font-weight:900; letter-spacing:1.7px; }
+.logo-mark { width:38px; height:42px; flex:none; }
+.logo-copy { display:flex; flex-direction:column; gap:2px; }
+.logo-copy small { color:var(--muted); font-size:8px; letter-spacing:3px; font-weight:700; }
 .logo span { color:var(--lime); }
 .header-tag { color:var(--muted); font-size:12px; }
 main { max-width:1100px; margin:auto; padding:35px 20px 70px; }
@@ -89,15 +98,15 @@ select,input {
   gap:14px;
 }
 .contender {
-  background:var(--panel);
-  border:1px solid #353543;
-  border-radius:18px;
+  background:linear-gradient(145deg,#191b20,#131519);
+  border:1px solid #34363c;
+  border-radius:14px;
   padding:25px 15px;
   text-align:center;
   min-width:0;
   transition:.2s;
 }
-.contender:hover { border-color:var(--lime); transform:translateY(-3px); }
+.contender:hover { border-color:var(--lime); transform:translateY(-3px); box-shadow:0 12px 30px rgba(0,0,0,.22); }
 .contender h3 { font-size:clamp(18px,3vw,27px); margin:10px 0 6px; }
 .contender p { color:var(--muted); margin:0 0 18px; font-size:13px; }
 .symbol {
@@ -154,11 +163,12 @@ select,input {
   margin-top:13px;
 }
 .panel {
-  background:var(--panel);
-  border:1px solid #353543;
-  border-radius:16px;
+  background:linear-gradient(145deg,#181a1f,#131519);
+  border:1px solid #303238;
+  border-radius:14px;
   padding:22px;
   margin-top:35px;
+  box-shadow:0 14px 36px rgba(0,0,0,.12);
 }
 .panel h2 { margin-top:0; }
 .panel p { color:var(--muted); line-height:1.5; }
@@ -240,7 +250,10 @@ footer {
 }
 
 @media(max-width:600px) {
-  header { padding:18px; }
+  header { padding:14px 16px; }
+  .logo { font-size:15px; gap:8px; letter-spacing:1px; }
+  .logo-mark { width:31px; height:35px; }
+  .logo-copy small { font-size:7px; letter-spacing:2px; }
   .header-tag { display:none; }
   main { padding:20px 14px 45px; }
   .matchup { grid-template-columns:1fr 30px 1fr; gap:6px; }
@@ -265,19 +278,27 @@ footer {
 </head>
 <body>
 <header>
-  <div class="logo">VOTE FOR THE <span>GOAT</span> 🐐</div>
+  <div class="logo">
+    <svg class="logo-mark" viewBox="0 0 48 52" role="img" aria-label="GOAT crest">
+      <path d="M24 2 44 9v15c0 12-8 20-20 26C12 44 4 36 4 24V9L24 2Z" fill="none" stroke="#d7b56d" stroke-width="2.2"/>
+      <path d="M15 18 10 11l10 4m13 3 5-7-10 4" fill="none" stroke="#d7b56d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M15 20c0-5 4-8 9-8s9 3 9 8v9c0 5-4 9-9 9s-9-4-9-9v-9Z" fill="#d7b56d"/>
+      <path d="m19 24 2 2m8-2-2 2m-3 3v3m-4 1 4 2 4-2" fill="none" stroke="#171717" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <span class="logo-copy">VOTE FOR THE <span>GOAT</span><small>THE GREATEST OF ALL TIME</small></span>
+  </div>
   <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end"><div class="header-tag" id="connectionStatus">CONNECTING TO THE GOAT DATABASE…</div><button class="secondary" id="accountButton" onclick="toggleAccountPanel()">SIGN IN</button></div>
 </header>
 
 <main>
   <section class="hero">
-    <div class="eyebrow">THE DEBATE STARTS HERE</div>
+    <div class="eyebrow">THE PEOPLE DECIDE</div>
     <h1>WHO IS THE<br><span>GREATEST?</span></h1>
-    <p>Two contenders. One vote. Help decide the GOAT.</p>
+    <p>Two contenders. One vote. The community decides.</p>
   </section>
 
   <section class="panel" id="accountPanel" style="display:none;margin-top:0;margin-bottom:28px">
-    <h2>🐐 Your GOAT account</h2>
+    <h2>Your GOAT Account</h2>
     <p id="accountIntro">Sign in or create a free account to take part in the community.</p>
     <div id="authForm" class="create-grid">
       <input id="authEmail" type="email" autocomplete="email" placeholder="Email address">
@@ -313,16 +334,16 @@ footer {
 
   <div class="categories" id="categories">
     <button class="category active" onclick="changeCategory('All')">All</button>
-    <button class="category" onclick="changeCategory('Music')">🎵 Music</button>
-    <button class="category" onclick="changeCategory('Movies')">🎬 Movies</button>
-    <button class="category" onclick="changeCategory('TV')">📺 TV</button>
-    <button class="category" onclick="changeCategory('Sports')">🏆 Sports</button>
-    <button class="category" onclick="changeCategory('Food')">🍕 Food</button>
-    <button class="category" onclick="changeCategory('Books')">📚 Books</button>
-    <button class="category" onclick="changeCategory('Games')">🎮 Games</button>
-    <button class="category" onclick="changeCategory('Science')">🔬 Science</button>
-    <button class="category" onclick="changeCategory('Nature')">🌎 Nature</button>
-    <button class="category" onclick="changeCategory('Geography')">🗺️ Geography</button>
+    <button class="category" onclick="changeCategory('Music')">Music</button>
+    <button class="category" onclick="changeCategory('Movies')">Movies</button>
+    <button class="category" onclick="changeCategory('TV')">TV</button>
+    <button class="category" onclick="changeCategory('Sports')">Sports</button>
+    <button class="category" onclick="changeCategory('Food')">Food</button>
+    <button class="category" onclick="changeCategory('Books')">Books</button>
+    <button class="category" onclick="changeCategory('Games')">Games</button>
+    <button class="category" onclick="changeCategory('Science')">Science</button>
+    <button class="category" onclick="changeCategory('Nature')">Nature</button>
+    <button class="category" onclick="changeCategory('Geography')">Geography</button>
   </div>
 
   <div class="section-title" style="margin-top:-8px">
@@ -333,7 +354,7 @@ footer {
   </div>
 
   <div class="section-title">
-    <h2 id="matchupTitle">🔥 Today's Face-Off</h2>
+    <h2 id="matchupTitle">Today's Face-Off</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
       <button class="secondary" id="discoveryButton" onclick="toggleDiscoveryMode()">🌎 Explore all arenas: ON</button>
       <button class="secondary" onclick="nextMatchup()">Next matchup ↗</button>
@@ -375,7 +396,7 @@ footer {
 
   <section class="panel" id="communityDashboard" style="margin-top:0;margin-bottom:28px">
     <div class="section-title" style="margin-top:0">
-      <h2>🏆 Community Scoreboard</h2>
+      <h2>Community Scoreboard</h2>
       <span class="header-tag">LIVE COMMUNITY TOTALS</span>
     </div>
     <div class="dashboard-grid">
@@ -385,11 +406,11 @@ footer {
     </div>
     <div class="dashboard-columns">
       <div class="dashboard-list">
-        <h3>🔥 Trending arenas</h3>
+        <h3>Trending Arenas</h3>
         <div id="trendingArenas"><div class="score-row">Waiting for community votes…</div></div>
       </div>
       <div class="dashboard-list">
-        <h3>⚡ Community spotlights</h3>
+        <h3>Community Spotlights</h3>
         <div id="communitySpotlights"><div class="score-row">The biggest debates will appear here.</div></div>
       </div>
     </div>
@@ -397,7 +418,7 @@ footer {
 
   <section class="panel arena-leaderboard" id="arenaLeaderboard">
     <div class="section-title" style="margin-top:0">
-      <h2>🥇 Arena Leaderboard</h2>
+      <h2>Arena Leaderboard</h2>
       <span class="header-tag" id="leaderboardArenaName">CURRENT ARENA</span>
     </div>
     <div id="arenaLeaderboardRows"><div class="score-row">Choose an arena to see its leaders.</div></div>
@@ -407,24 +428,24 @@ footer {
 
   <section class="panel" id="goatHallOfFame">
     <div class="section-title" style="margin-top:0">
-      <h2>👑 GOAT Hall of Fame</h2>
+      <h2>GOAT Hall of Fame</h2>
       <span class="header-tag">COMMUNITY HONORS</span>
     </div>
     <div class="dashboard-columns">
       <div class="dashboard-list">
-        <h3>🌟 All-Around GOATs</h3>
+        <h3>All-Around GOATs</h3>
         <div id="hallOverall"><div class="score-row">The legends will appear as votes come in.</div></div>
       </div>
       <div class="dashboard-list">
-        <h3>🏅 Category Champions</h3>
+        <h3>Category Champions</h3>
         <div id="hallCategories"><div class="score-row">Every category is waiting for its first champion.</div></div>
       </div>
       <div class="dashboard-list">
-        <h3>🔥 Most Popular Arenas</h3>
+        <h3>Most Popular Arenas</h3>
         <div id="hallArenas"><div class="score-row">Community favorites will appear here.</div></div>
       </div>
       <div class="dashboard-list">
-        <h3>🤝 Closest Rivalries</h3>
+        <h3>Closest Rivalries</h3>
         <div id="hallRivalries"><div class="score-row">The closest battles will appear here.</div></div>
       </div>
     </div>
@@ -432,7 +453,7 @@ footer {
   </section>
 
   <section class="panel">
-    <h2>🏆 Create your own face-off</h2>
+    <h2>Create Your Own Face-Off</h2>
     <p>Think two contenders deserve to compete? Start a matchup idea.</p>
     <div class="create-grid">
       <input id="customA" placeholder="First contender">
@@ -871,7 +892,7 @@ function toggleDiscoveryMode() {
 function updateDiscoveryButton() {
   const button = document.getElementById("discoveryButton");
   if (!button) return;
-  button.textContent = globalDiscovery ? "🌎 Explore all arenas: ON" : "🎯 Explore selected arena";
+  button.textContent = globalDiscovery ? "Explore all arenas: ON" : "Explore selected arena";
   button.style.borderColor = globalDiscovery ? "var(--lime)" : "#454555";
 }
 function updateSubcategoryOptions() {
@@ -893,7 +914,7 @@ function render() {
   document.getElementById("resultArea").style.display = empty ? "none" : "block";
   if (empty) {
     updateArenaLeaderboard(null);
-    document.getElementById("matchupTitle").textContent = "🔥 " + (currentSubcategory === "All" ? currentCategory : currentSubcategory) + " Face-Offs";
+    document.getElementById("matchupTitle").textContent = (currentSubcategory === "All" ? currentCategory : currentSubcategory) + " Face-Offs";
     document.getElementById("noMatchupsText").textContent = "We're building this arena now. There aren't any face-offs in " + (currentSubcategory === "All" ? currentCategory : currentSubcategory) + " yet. More competitions are coming!";
     return;
   }
@@ -907,7 +928,7 @@ function render() {
   document.getElementById("symbolB").textContent = m.sb;
   document.getElementById("detailA").textContent = m.da;
   document.getElementById("detailB").textContent = m.db;
-  document.getElementById("matchupTitle").textContent = "🔥 " + m.category + (m.subcategory ? " · " + m.subcategory : "") + " Face-Off";
+  document.getElementById("matchupTitle").textContent = m.category + (m.subcategory ? " · " + m.subcategory : "") + " Face-Off";
   const matchupId = String(m.id || "");
   const v = communityVotes[matchupId] || {A:0,B:0,total:0};
   const total = v.total || (v.A + v.B);
