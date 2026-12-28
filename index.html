@@ -310,20 +310,32 @@ footer {
 .daily-status { color:var(--muted); text-align:center; font-size:12px; margin-top:10px; }
 @media(max-width:600px) { .daily-faceoff { grid-template-columns:1fr 28px 1fr; gap:6px; } }
 
-/* GOAT collectible card album */
-.goat-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-top:16px}
-.goat-card{position:relative;overflow:hidden;min-width:0;aspect-ratio:3/4.15;border-radius:13px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #80663a;background:radial-gradient(circle at 50% 28%,#66502b 0%,#272117 42%,#111318 100%);box-shadow:0 8px 22px #0008}
-.goat-card:before{content:"";position:absolute;inset:5px;border:1px solid #d7b56d88;border-radius:9px;pointer-events:none}
-.goat-card.locked{filter:saturate(.25);opacity:.55;border-color:#555;background:linear-gradient(145deg,#282a30,#141519)}
-.goat-card-top,.goat-card-bottom,.goat-card-art{position:relative;z-index:1}
-.goat-card-top{display:flex;justify-content:space-between;gap:5px;font-size:9px;letter-spacing:1px;color:#f1dcae;font-weight:900;text-transform:uppercase}
-.goat-card-art{align-self:center;display:grid;place-items:center;width:76%;aspect-ratio:1;border-radius:50%;border:2px solid #d7b56d99;background:radial-gradient(circle,#e5c77d22,#08090c 72%);color:#f0d28d;font-family:Georgia,serif;font-size:clamp(27px,5vw,46px);font-weight:900;text-shadow:0 2px 12px #d7b56d66}
-.goat-card.locked .goat-card-art{color:#73757b;border-color:#666;background:#1b1d22;text-shadow:none}
-.goat-card-bottom{text-align:center}.goat-card-bottom strong{display:block;color:#fff0c8;font-family:Georgia,serif;font-size:clamp(12px,1.5vw,16px);line-height:1.15}.goat-card-bottom small{display:block;color:#d2c09a;font-size:9px;line-height:1.3;margin-top:5px}
-.goat-card-rarity{display:inline-block;margin-top:7px;padding:3px 7px;border:1px solid #d7b56d88;border-radius:20px;color:#f1dcae;font-size:8px;letter-spacing:1px;text-transform:uppercase}
+/* Original GOAT collectible trading-card designs */
+.goat-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:18px}
+.goat-card{--foil:#c9a75f;position:relative;isolation:isolate;overflow:hidden;min-width:0;aspect-ratio:3/4.25;border-radius:15px;padding:13px 12px 12px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--foil);background:radial-gradient(ellipse at 50% 35%,#59472a 0%,#282117 48%,#0b0d11 100%);box-shadow:0 10px 26px #0009;transition:transform .2s,box-shadow .2s}
+.goat-card:not(.locked):hover{transform:translateY(-4px);box-shadow:0 15px 32px #000b,0 0 18px #d7b56d22}
+.goat-card:before{content:"";position:absolute;inset:5px;border:1px solid color-mix(in srgb,var(--foil) 65%,transparent);border-radius:11px;pointer-events:none;z-index:-1}
+.goat-card:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 25%,#ffffff0c 43%,transparent 60%);pointer-events:none;z-index:-1}
+.goat-card.rarity-rare{--foil:#9bc1d0;background:radial-gradient(ellipse at 50% 35%,#294957 0%,#172630 50%,#090e13 100%)}
+.goat-card.rarity-epic{--foil:#c19be8;background:radial-gradient(ellipse at 50% 35%,#54366d 0%,#251b38 52%,#0b0d13 100%)}
+.goat-card.rarity-legendary{--foil:#f1d17c;background:radial-gradient(ellipse at 50% 35%,#76551d 0%,#332512 50%,#0b0d11 100%);box-shadow:0 10px 28px #000a,0 0 18px #e6bd5b22}
+.goat-card.locked{--foil:#555960;filter:saturate(.25);opacity:.48;background:linear-gradient(145deg,#292c32,#101216)}
+.goat-card-top,.goat-card-bottom,.goat-card-art,.goat-card-edition{position:relative;z-index:1}
+.goat-card-top{display:flex;justify-content:space-between;gap:5px;font-size:8px;letter-spacing:1.25px;color:#f5e5bf;font-weight:900;text-transform:uppercase}
+.goat-card-top span:last-child{color:var(--foil)}
+.goat-card-art{align-self:center;display:grid;place-items:center;width:83%;aspect-ratio:1;margin:3px auto;border-radius:50%;border:1px solid color-mix(in srgb,var(--foil) 75%,transparent);background:radial-gradient(circle,#ffffff12 0%,#090b10 72%);box-shadow:inset 0 0 25px #0008,0 0 22px color-mix(in srgb,var(--foil) 20%,transparent);color:var(--foil)}
+.goat-card-art svg{width:78%;height:78%;overflow:visible;filter:drop-shadow(0 4px 8px #0009)}
+.goat-card.locked .goat-card-art{background:#171a20;border-color:#555}
+.goat-card.locked .goat-card-art svg{opacity:.45}
+.goat-card-bottom{text-align:center}
+.goat-card-bottom strong{display:block;color:#fff1d1;font-family:Georgia,serif;font-size:clamp(12px,1.45vw,17px);line-height:1.12;letter-spacing:.2px}
+.goat-card-bottom small{display:block;color:#d6c59f;font-size:9px;line-height:1.3;margin-top:5px;min-height:23px}
+.goat-card-rarity{display:inline-block;margin-top:7px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--foil) 70%,transparent);border-radius:20px;color:var(--foil);font-size:8px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase}
+.goat-card-edition{text-align:center;color:color-mix(in srgb,var(--foil) 78%,white);font-size:7px;letter-spacing:2px;margin-top:5px}
 .goat-card.locked .goat-card-rarity{border-color:#666;color:#aaa}
 .goat-card-count{color:var(--lime);font-size:12px;font-weight:800}
-@media(max-width:650px){.goat-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:800px){.goat-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.goat-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.goat-card{padding:11px 9px 10px}}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -748,6 +760,19 @@ async function initializeAuth() {
 }
 
 
+function goatCardArtwork(slug){
+  const art={
+    "first-vote":'<path d="M20 30h60v43H20z" fill="#d9b96f" opacity=".16" stroke="currentColor" stroke-width="3"/><path d="M29 41h42M29 51h28M29 61h17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m54 61 8 8 17-22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    "getting-started":'<path d="m50 12 9 25 27 2-21 17 7 27-22-15-23 15 8-27-21-17 27-2z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m50 30 5 15 15 1-12 9 4 15-12-9-13 9 5-15-12-9 15-1z" fill="currentColor"/>',
+    "regular-voter":'<path d="M50 76C26 59 18 39 28 25c7-10 20-7 22 5 3-12 16-15 23-5 10 14 2 34-23 51Z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="3"/><path d="M24 70c-12-13-14-30-5-39m57 39c12-13 14-30 5-39M31 75l-8 5m46-5 8 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m39 48 8 8 16-19" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    "goat-fan":'<path d="M50 13 58 35 82 36 63 51 69 75 50 61 31 75 37 51 18 36 42 35Z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="48" r="13" fill="currentColor"/><path d="M50 37v22M39 48h22" stroke="#171717" stroke-width="3" stroke-linecap="round"/>',
+    "century-club":'<path d="M29 25h42v9c0 17-9 28-21 28S29 51 29 34z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="3"/><path d="M29 31H17v7c0 12 8 18 18 18m36-25h12v7c0 12-8 18-18 18M50 62v12m-15 7h30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="m50 33 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="currentColor"/>',
+    "arena-explorer":'<circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="50" r="24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><path d="m63 31-8 25-25 13 8-25z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="50" r="4" fill="#171717"/><path d="M50 9v8m0 66v8M9 50h8m66 0h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    "wide-ranging":'<circle cx="50" cy="50" r="36" fill="currentColor" opacity=".13" stroke="currentColor" stroke-width="3"/><path d="M14 50h72M50 14c-13 12-18 24-18 36s5 24 18 36m0-72c13 12 18 24 18 36S63 74 50 86M22 30h56M22 70h56" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m34 49 10 10 22-25" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+    "world-of-goats":'<path d="m20 34 9-18 14 13 7-19 8 19 14-13 8 18-9 13H29z" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M27 47c0-10 10-17 23-17s23 7 23 17v16c0 13-10 22-23 22S27 76 27 63z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="3"/><path d="m35 48-9-10m39 10 9-10M40 55h1m18 0h1m-10 8v6m-9 4 9 4 9-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+  };
+  return '<svg viewBox="0 0 100 100" role="img" aria-label="Original '+escapeProfileText(slug.replace(/-/g," "))+' emblem">'+(art[slug]||art["first-vote"])+'</svg>';
+}
 async function refreshGoatCardCollection(){
   const grid=document.getElementById("goatCardGrid");
   if(!grid||!currentUser)return;
@@ -764,12 +789,13 @@ async function refreshGoatCardCollection(){
     const cards=result.data||[];
     const earned=cards.filter(card=>ownedMap.has(card.card_slug)).length;
     document.getElementById("goatCardCount").textContent=earned+" / "+cards.length+" COLLECTED";
-    message.textContent=earned===cards.length?"Collection complete! You've earned every card currently available.":"Keep voting to unlock the cards you haven't collected yet.";
+    message.textContent=earned===cards.length?"Collection complete! You've earned every card currently available.":"Every card has original artwork. Keep voting and exploring to complete the set.";
     grid.innerHTML=cards.map(card=>{
       const isOwned=ownedMap.has(card.card_slug);
       const monogram=String(card.card_number).padStart(2,"0");
       const condition=card.unlock_categories>0?"Explore "+card.unlock_categories+" categories": "Reach "+card.unlock_votes+" votes";
-      return '<article class="goat-card '+(isOwned?"":"locked")+'"><div class="goat-card-top"><span>VOTE FOR THE GOAT</span><span>#'+monogram+'</span></div><div class="goat-card-art">'+(isOwned?monogram:"?")+'</div><div class="goat-card-bottom"><strong>'+escapeProfileText(isOwned?card.title:"Undiscovered Card")+'</strong><small>'+escapeProfileText(isOwned?card.subtitle:condition)+'</small><span class="goat-card-rarity">'+(isOwned?escapeProfileText(card.rarity):"LOCKED")+'</span></div></article>';
+      const rarity=String(card.rarity||"Common").toLowerCase();
+      return '<article class="goat-card rarity-'+rarity+' '+(isOwned?"":"locked")+'"><div class="goat-card-top"><span>VOTE FOR THE GOAT</span><span>#'+monogram+'</span></div><div class="goat-card-art">'+(isOwned?goatCardArtwork(card.card_slug):'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 82 31v38L50 88 18 69V31z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M50 33v25m0 12v1" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>')+'</div><div class="goat-card-bottom"><strong>'+escapeProfileText(isOwned?card.title:"Undiscovered Card")+'</strong><small>'+escapeProfileText(isOwned?card.subtitle:condition)+'</small><span class="goat-card-rarity">'+(isOwned?escapeProfileText(card.rarity):"LOCKED")+'</span><div class="goat-card-edition">VOTE FOR THE GOAT · FIRST EDITION</div></div></article>';
     }).join("");
   }catch(error){
     console.error("GOAT card collection could not load:",error);
