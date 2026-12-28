@@ -344,7 +344,7 @@ footer {
 
 <footer>
   VOTE FOR THE GOAT · EVERYTHING CAN COMPETE
-  <br><br>Connected data is shared. Voting and community submissions are still in prototype mode.
+  <br><br>Community-wide voting powered by Supabase.
 </footer>
 
 <script>
@@ -382,8 +382,8 @@ let authMode = "signin";
 let currentUser = null;
 let databaseCategories = [];
 let current = 0;
-let votes = JSON.parse(localStorage.getItem("goatVotes") || "{}");
-let voted = JSON.parse(localStorage.getItem("goatVoted") || "{}");
+let communityVotes = {};
+let votedMatchupIds = new Set();
 let currentCategory = "All";
 let currentSubcategory = "All";
 let globalDiscovery = true;
@@ -480,8 +480,38 @@ async function initializeAuth() {
   supabaseClient.auth.onAuthStateChange((_event, session) => {
     currentUser = session ? session.user : null;
     updateAuthUI();
+    Promise.resolve().then(() => refreshMyVotes());
   });
 }
+
+async function refreshCommunityVotes() {
+  const {data,error} = await supabaseClient.rpc("get_public_vote_totals");
+  if (error) throw error;
+  communityVotes = {};
+  (data || []).forEach(row => {
+    communityVotes[String(row.matchup_id)] = {
+      A:Number(row.votes_a || 0),
+      B:Number(row.votes_b || 0),
+      total:Number(row.total_votes || 0)
+    };
+  });
+}
+async function refreshMyVotes() {
+  votedMatchupIds = new Set();
+  if (currentUser) {
+    const {data,error} = await supabaseClient
+      .from("votes")
+      .select("matchup_id")
+      .eq("user_id",currentUser.id);
+    if (error) {
+      console.error("Could not load this account's voting history:",error);
+    } else {
+      (data || []).forEach(row => votedMatchupIds.add(String(row.matchup_id)));
+    }
+  }
+  render();
+}
+
 
 async function loadSharedData() {
   const status = document.getElementById("connectionStatus");
@@ -528,8 +558,10 @@ async function loadSharedData() {
     currentSubcategory = "All";
     updateSubcategoryOptions();
     updateCustomSubcategories();
+    await refreshCommunityVotes();
+    await refreshMyVotes();
     render();
-    status.textContent = "CONNECTED TO SHARED DATABASE";
+    status.textContent = "CONNECTED · COMMUNITY VOTES LIVE";
     status.style.color = "var(--lime)";
   } catch (error) {
     console.error("Could not load shared Vote for the GOAT data:", error);
@@ -603,31 +635,59 @@ function render() {
   document.getElementById("detailA").textContent = m.da;
   document.getElementById("detailB").textContent = m.db;
   document.getElementById("matchupTitle").textContent = "🔥 " + m.category + (m.subcategory ? " · " + m.subcategory : "") + " Face-Off";
-  const key = m.a + "|" + m.b;
-  const v = votes[key] || {A:0,B:0};
-  const total = v.A + v.B;
+  const matchupId = String(m.id || "");
+  const v = communityVotes[matchupId] || {A:0,B:0,total:0};
+  const total = v.total || (v.A + v.B);
   const pa = total ? Math.round(v.A / total * 100) : 50;
   const pb = 100 - pa;
+  const hasVoted = !!matchupId && votedMatchupIds.has(matchupId);
   document.getElementById("barA").style.width = pa + "%";
   document.getElementById("barB").style.width = pb + "%";
   document.getElementById("percentA").textContent = pa + "% " + m.a;
   document.getElementById("percentB").textContent = pb + "% " + m.b;
-  document.getElementById("voteCount").textContent = total ? total + " votes in this browser" : "Cast your vote to see the results.";
+  document.getElementById("voteCount").textContent = total ? total + " community votes" : "Be the first to vote in the community!";
   document.querySelectorAll(".vote-button").forEach(b => {
-    b.disabled = !!voted[key];
-    b.textContent = voted[key] ? "VOTE RECORDED" : "VOTE FOR THIS GOAT";
+    b.disabled = hasVoted || !currentUser;
+    b.textContent = hasVoted ? "VOTE RECORDED" : (!currentUser ? "SIGN IN TO VOTE" : "VOTE FOR THIS GOAT");
   });
 }
-function vote(side) {
+async function vote(side) {
   const m = activeMatchups()[current];
-  const key = m.a + "|" + m.b;
-  if (voted[key]) return;
-  if (!votes[key]) votes[key] = {A:0,B:0};
-  votes[key][side]++;
-  voted[key] = true;
-  localStorage.setItem("goatVotes", JSON.stringify(votes));
-  localStorage.setItem("goatVoted", JSON.stringify(voted));
-  render();
+  if (!m || !m.id) return;
+  if (!currentUser) {
+    document.getElementById("accountPanel").style.display = "block";
+    document.getElementById("authMessage").textContent = "Please sign in or create a free account before voting.";
+    document.getElementById("accountPanel").scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
+  const matchupId = String(m.id);
+  if (votedMatchupIds.has(matchupId)) return;
+  const buttons = document.querySelectorAll(".vote-button");
+  buttons.forEach(b => b.disabled = true);
+  document.getElementById("voteCount").textContent = "Recording your community vote…";
+  try {
+    const {error} = await supabaseClient.from("votes").insert({
+      matchup_id:m.id,
+      user_id:currentUser.id,
+      choice:side
+    });
+    if (error) {
+      if (error.code === "23505") {
+        votedMatchupIds.add(matchupId);
+        document.getElementById("voteCount").textContent = "You've already voted in this face-off.";
+      } else {
+        throw error;
+      }
+    } else {
+      votedMatchupIds.add(matchupId);
+      document.getElementById("voteCount").textContent = "Your vote is counted in the community!";
+    }
+    await refreshCommunityVotes();
+    render();
+  } catch (error) {
+    document.getElementById("voteCount").textContent = "Vote couldn't be saved: " + (error.message || "Please try again.");
+    buttons.forEach(b => b.disabled = false);
+  }
 }
 function nextMatchup() {
   const list = activeMatchups();
