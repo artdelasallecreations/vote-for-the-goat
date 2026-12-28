@@ -229,6 +229,7 @@ footer {
       <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password (at least 6 characters)">
       <button class="primary" id="authSubmit" onclick="submitAuth()">SIGN IN</button>
       <button class="secondary" type="button" id="authModeButton" onclick="toggleAuthMode()">Create a new account</button>
+      <button class="secondary" type="button" id="resendConfirmButton" onclick="resendConfirmation()">RESEND CONFIRMATION EMAIL</button>
     </div>
     <div id="signedInArea" style="display:none">
       <p id="signedInEmail"></p>
@@ -408,7 +409,7 @@ async function submitAuth() {
   try {
     const result = authMode === "signin"
       ? await supabaseClient.auth.signInWithPassword({email,password})
-      : await supabaseClient.auth.signUp({email,password});
+      : await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:"https://artdelasallecreations.github.io/vote-for-the-goat/"}});
     if (result.error) throw result.error;
     if (authMode === "signup" && result.data.user && !result.data.session) {
       message.textContent = "Account created! Check your email for a confirmation link, then come back here to sign in.";
@@ -422,6 +423,29 @@ async function submitAuth() {
   } finally {
     button.disabled = false;
     button.textContent = authMode === "signin" ? "SIGN IN" : "CREATE ACCOUNT";
+  }
+}
+async function resendConfirmation() {
+  const email = document.getElementById("authEmail").value.trim();
+  const message = document.getElementById("authMessage");
+  const button = document.getElementById("resendConfirmButton");
+  if (!email) { message.textContent = "Enter your email address first."; return; }
+  button.disabled = true;
+  button.textContent = "SENDING…";
+  message.textContent = "";
+  try {
+    const {error} = await supabaseClient.auth.resend({
+      type: "signup",
+      email,
+      options: {emailRedirectTo: "https://artdelasallecreations.github.io/vote-for-the-goat/"}
+    });
+    if (error) throw error;
+    message.textContent = "If this account needs confirmation, a new email has been requested. Check your inbox and spam folder.";
+  } catch (error) {
+    message.textContent = error.message || "We couldn't resend the email. Please try again.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "RESEND CONFIRMATION EMAIL";
   }
 }
 async function signOut() {
