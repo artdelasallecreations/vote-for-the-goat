@@ -536,7 +536,10 @@ footer {
       <div class="profile-heading"><h3 style="margin:0">Achievements</h3><span class="header-tag" id="profileAchievementCount">0 EARNED</span></div>
       <div class="achievement-grid" id="profileAchievements" style="margin-top:13px"></div>
       <div class="profile-progress"><div id="profileProgressBar"></div></div>
-      <p id="profileProgressText" style="font-size:12px;margin:8px 0 0">Your next milestone is waiting.</p>
+      <p id="profileProgressText" style="font-size:12px;margin:8px 0 0">Your next voting milestone is waiting.</p>
+      <div class="profile-heading" style="margin-top:16px"><h3 style="margin:0">Streak reward progress</h3><strong id="profileStreakProgressLabel" style="color:var(--lime);font-size:12px">0 / 3 days</strong></div>
+      <div class="profile-progress"><div id="profileStreakProgressBar"></div></div>
+      <p id="profileStreakProgressText" style="font-size:12px;margin:8px 0 0">Vote today to start your streak.</p>
     </div>
     <div class="profile-columns">
       <div class="profile-box">
@@ -785,11 +788,12 @@ function updateMyGoatProfile() {
   document.getElementById("profileArenas").textContent = arenaCount.toLocaleString();
   document.getElementById("profileFavorite").textContent = arenas.length ? arenas[0][0] : "—";
   const datedRows = rows.filter(row => row.created_at);
+  const centralDay = value => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(value);
+  const today = centralDay(new Date());
+  const yesterday = centralDay(new Date(Date.now()-86400000));
+  const days = [...new Set(datedRows.map(row => centralDay(new Date(row.created_at))))].sort().reverse();
   let streak = "—";
   if (datedRows.length) {
-    const days = [...new Set(datedRows.map(row => new Date(row.created_at).toISOString().slice(0,10)))].sort().reverse();
-    const today = new Date().toISOString().slice(0,10);
-    const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
     if (days[0] === today || days[0] === yesterday) {
       let count = 1;
       for (let i=1;i<days.length;i++) {
@@ -801,6 +805,12 @@ function updateMyGoatProfile() {
     } else streak = 0;
   }
   document.getElementById("profileStreak").textContent = streak === "—" ? "—" : streak + (streak === 1 ? " day" : " days");
+  const streakValue = streak === "—" ? 0 : Number(streak);
+  const nextStreak = [3,7,30].find(n => streakValue < n) || 30;
+  const streakProgress = Math.min(100,streakValue/nextStreak*100);
+  document.getElementById("profileStreakProgressBar").style.width = streakProgress + "%";
+  document.getElementById("profileStreakProgressLabel").textContent = streakValue + " / " + nextStreak + " days";
+  document.getElementById("profileStreakProgressText").textContent = streakValue >= 30 ? "30-day GOAT streak unlocked. Keep it alive!" : streakValue === 0 ? "Cast a vote today to start or restart your streak." : " " + (nextStreak-streakValue) + " more day" + (nextStreak-streakValue===1?"":"s") + " to unlock your next streak reward.";
   const achievements = [
     {name:"First Vote",desc:"Cast your first community vote.",earned:total>=1,mark:"I"},
     {name:"Getting Started",desc:"Reach 10 votes.",earned:total>=10,mark:"10"},
@@ -810,7 +820,10 @@ function updateMyGoatProfile() {
     {name:"Arena Explorer",desc:"Vote in 3 different arenas.",earned:arenaCount>=3,mark:"3A"},
     {name:"Wide-Ranging",desc:"Vote in 5 different arenas.",earned:arenaCount>=5,mark:"5A"},
     {name:"World of GOATs",desc:"Vote in 10 different arenas.",earned:arenaCount>=10,mark:"10A"},
-    {name:"Daily Habit",desc:"Build a 3-day voting streak.",earned:datedRows.length>0 && Number(streak)>=3,mark:"3D"}
+    {name:"Daily Habit",desc:"Build a 3-day voting streak.",earned:datedRows.length>0 && streakValue>=3,mark:"3D"},
+    {name:"Week Warrior",desc:"Keep a 7-day voting streak.",earned:datedRows.length>0 && streakValue>=7,mark:"7D"},
+    {name:"GOAT Dedication",desc:"Reach a 30-day voting streak.",earned:datedRows.length>0 && streakValue>=30,mark:"30D"},
+    {name:"Daily Challenger",desc:"Vote in today's featured challenge.",earned:!!(getDailyChallenge() && votedMatchupIds.has(String(getDailyChallenge().id))),mark:"★"}
   ];
   const earned = achievements.filter(a => a.earned).length;
   document.getElementById("profileAchievementCount").textContent = earned + " / " + achievements.length + " EARNED";
