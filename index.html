@@ -194,6 +194,51 @@ footer {
   padding:25px;
   font-size:12px;
 }
+
+.dashboard-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+}
+.stat-card {
+  background:#242432;
+  border:1px solid #414151;
+  border-radius:13px;
+  padding:16px;
+}
+.stat-number { color:var(--lime); font-size:28px; font-weight:900; }
+.stat-label { color:var(--muted); font-size:12px; margin-top:5px; }
+.dashboard-columns {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  margin-top:15px;
+}
+.dashboard-list {
+  background:#242432;
+  border:1px solid #414151;
+  border-radius:13px;
+  padding:16px;
+  min-width:0;
+}
+.dashboard-list h3 { margin:0 0 12px; font-size:15px; }
+.score-row {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:9px 0;
+  border-bottom:1px solid #393948;
+  font-size:13px;
+}
+.score-row:last-child { border-bottom:0; }
+.score-name { min-width:0; overflow-wrap:anywhere; }
+.score-value { color:var(--lime); font-weight:bold; white-space:nowrap; }
+@media(max-width:600px) {
+  .dashboard-grid { grid-template-columns:1fr 1fr; }
+  .dashboard-columns { grid-template-columns:1fr; }
+  .stat-number { font-size:24px; }
+}
+
 @media(max-width:600px) {
   header { padding:18px; }
   .header-tag { display:none; }
@@ -236,6 +281,28 @@ footer {
       <button class="secondary" onclick="signOut()">SIGN OUT</button>
     </div>
     <p id="authMessage" role="status"></p>
+  </section>
+
+  <section class="panel" id="communityDashboard" style="margin-top:0;margin-bottom:28px">
+    <div class="section-title" style="margin-top:0">
+      <h2>🏆 Community Scoreboard</h2>
+      <span class="header-tag">LIVE COMMUNITY TOTALS</span>
+    </div>
+    <div class="dashboard-grid">
+      <div class="stat-card"><div class="stat-number" id="statVotes">0</div><div class="stat-label">TOTAL COMMUNITY VOTES</div></div>
+      <div class="stat-card"><div class="stat-number" id="statMatchups">0</div><div class="stat-label">ACTIVE FACE-OFFS</div></div>
+      <div class="stat-card"><div class="stat-number" id="statArenas">0</div><div class="stat-label">ARENAS IN PLAY</div></div>
+    </div>
+    <div class="dashboard-columns">
+      <div class="dashboard-list">
+        <h3>🔥 Trending arenas</h3>
+        <div id="trendingArenas"><div class="score-row">Waiting for community votes…</div></div>
+      </div>
+      <div class="dashboard-list">
+        <h3>⚡ Community spotlights</h3>
+        <div id="communitySpotlights"><div class="score-row">The biggest debates will appear here.</div></div>
+      </div>
+    </div>
   </section>
 
   <div class="section-title">
@@ -570,6 +637,64 @@ async function loadSharedData() {
   }
 }
 
+function escapeHtml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
+function updateCommunityDashboard() {
+  const totalVotes = Object.values(communityVotes).reduce((sum,v) => sum + (v.total || 0), 0);
+  const arenas = new Map();
+  const contenders = new Map();
+  let mostVoted = null;
+  let closest = null;
+
+  matchups.forEach(m => {
+    if (!m.id) return;
+    const v = communityVotes[String(m.id)] || {A:0,B:0,total:0};
+    const total = v.total || (v.A + v.B);
+    const arenaKey = m.category + "||" + (m.subcategory || "General");
+    if (!arenas.has(arenaKey)) arenas.set(arenaKey,{category:m.category,subcategory:m.subcategory || "General",votes:0,matchups:0});
+    const arena = arenas.get(arenaKey);
+    arena.votes += total;
+    arena.matchups += 1;
+
+    [[m.a,v.A],[m.b,v.B]].forEach(([name,votes]) => {
+      const key = arenaKey + "||" + name;
+      if (!contenders.has(key)) contenders.set(key,{name,category:m.category,subcategory:m.subcategory || "General",votes:0});
+      contenders.get(key).votes += votes;
+    });
+
+    if (total > 0 && (!mostVoted || total > mostVoted.total)) mostVoted = {a:m.a,b:m.b,total,category:m.category,subcategory:m.subcategory};
+    if (total >= 2) {
+      const margin = Math.abs(v.A-v.B);
+      const ratio = margin / total;
+      if (!closest || ratio < closest.ratio || (ratio === closest.ratio && total > closest.total)) {
+        closest = {a:m.a,b:m.b,total,margin,ratio};
+      }
+    }
+  });
+
+  document.getElementById("statVotes").textContent = totalVotes.toLocaleString();
+  document.getElementById("statMatchups").textContent = matchups.length.toLocaleString();
+  document.getElementById("statArenas").textContent = arenas.size.toLocaleString();
+
+  const trending = [...arenas.values()].filter(a => a.votes > 0).sort((a,b) => b.votes-a.votes).slice(0,5);
+  document.getElementById("trendingArenas").innerHTML = trending.length
+    ? trending.map(a => '<div class="score-row"><span class="score-name">' + escapeHtml(a.subcategory) + '<br><span style="color:var(--muted)">' + escapeHtml(a.category) + '</span></span><span class="score-value">' + a.votes.toLocaleString() + ' votes</span></div>').join("")
+    : '<div class="score-row">Be the first to make an arena trend!</div>';
+
+  const spotlights = [];
+  if (mostVoted) spotlights.push('<div class="score-row"><span class="score-name">Most-voted face-off<br><span style="color:var(--muted)">' + escapeHtml(mostVoted.a) + ' vs. ' + escapeHtml(mostVoted.b) + '</span></span><span class="score-value">' + mostVoted.total + ' votes</span></div>');
+  if (closest) spotlights.push('<div class="score-row"><span class="score-name">Closest active race<br><span style="color:var(--muted)">' + escapeHtml(closest.a) + ' vs. ' + escapeHtml(closest.b) + '</span></span><span class="score-value">' + closest.margin + ' vote' + (closest.margin === 1 ? '' : 's') + ' apart</span></div>');
+  const leaders = [...contenders.values()].filter(x => x.votes > 0).sort((a,b) => b.votes-a.votes).slice(0,1);
+  if (leaders.length) {
+    const leader = leaders[0];
+    spotlights.push('<div class="score-row"><span class="score-name">Top contender by votes<br><span style="color:var(--muted)">' + escapeHtml(leader.subcategory) + '</span></span><span class="score-value">' + escapeHtml(leader.name) + ' · ' + leader.votes + '</span></div>');
+  }
+  document.getElementById("communitySpotlights").innerHTML = spotlights.length ? spotlights.join("") : '<div class="score-row">Cast the first votes to light up the scoreboard.</div>';
+}
+
 function visibleMatchups() {
   return matchups.filter(m =>
     (currentCategory === "All" || m.category === currentCategory) &&
@@ -616,6 +741,7 @@ function updateSubcategoryOptions() {
   select.value = currentSubcategory;
 }
 function render() {
+  updateCommunityDashboard();
   const list = activeMatchups();
   const empty = !list.length;
   document.getElementById("noMatchups").style.display = empty ? "block" : "none";
@@ -628,6 +754,7 @@ function render() {
   }
   current = Math.min(current, list.length - 1);
   const m = list[current];
+  rememberMatchup(m);
   document.getElementById("nameA").textContent = m.a;
   document.getElementById("nameB").textContent = m.b;
   document.getElementById("symbolA").textContent = m.sa;
@@ -694,14 +821,26 @@ function nextMatchup() {
   if (!list.length) return;
   const currentMatch = list[current];
   if (currentMatch) rememberMatchup(currentMatch);
-  let choices = list.filter(m => !seenMatchups.includes(matchupKey(m)) && m !== currentMatch);
+
+  // First choose matchups this browser has never shown and this account has not voted on.
+  let choices = list.filter(m =>
+    m !== currentMatch &&
+    !seenMatchups.includes(matchupKey(m)) &&
+    (!m.id || !votedMatchupIds.has(String(m.id)))
+  );
+
+  // Once unseen matchups are exhausted, rotate through previously seen but still-unvoted ones.
   if (!choices.length) {
     seenMatchups = currentMatch ? [matchupKey(currentMatch)] : [];
     localStorage.setItem("goatSeenMatchups", JSON.stringify(seenMatchups));
-    choices = list.filter(m => m !== currentMatch);
+    choices = list.filter(m =>
+      m !== currentMatch &&
+      (!m.id || !votedMatchupIds.has(String(m.id)))
+    );
   }
+
   if (!choices.length) {
-    document.getElementById("voteCount").textContent = "You've reached the end of this arena. Add more face-offs to keep the debate going!";
+    document.getElementById("voteCount").textContent = "You've voted on every face-off in this arena! Switch arenas or check back when new matchups arrive.";
     return;
   }
   const next = choices[Math.floor(Math.random() * choices.length)];
