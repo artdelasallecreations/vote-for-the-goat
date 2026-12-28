@@ -336,7 +336,7 @@ footer {
   <section class="panel daily-challenge" id="dailyChallengePanel">
     <div class="daily-challenge-top">
       <div class="daily-kicker">THE DAILY GOAT CHALLENGE</div>
-      <div class="daily-date" id="dailyChallengeDate">A new community challenge every day</div>
+      <div class="daily-date" id="dailyChallengeDate">A new challenge at midnight Central</div>
     </div>
     <div class="daily-faceoff">
       <div class="daily-contender" id="dailyChallengeA">Loading today's contenders…</div>
@@ -1044,8 +1044,8 @@ function updateHallOfFame() {
 function getDailyChallenge() {
   const eligible = matchups.filter(m => m.id != null).slice().sort((a,b) => Number(a.id) - Number(b.id));
   if (!eligible.length) return null;
-  // UTC makes the featured matchup identical for visitors around the world.
-  const day = new Date().toISOString().slice(0,10);
+  // Central Time gives the whole community one shared daily reset.
+  const day = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   let hash = 2166136261;
   for (let i=0;i<day.length;i++) hash = Math.imul(hash ^ day.charCodeAt(i),16777619) >>> 0;
   return eligible[hash % eligible.length];
@@ -1059,7 +1059,7 @@ function updateDailyChallenge() {
   const status = document.getElementById("dailyChallengeStatus");
   const button = document.getElementById("dailyChallengeButton");
   if (!dateLabel || !nameA || !nameB || !arena || !status || !button) return;
-  const day = new Date().toISOString().slice(0,10);
+  const day = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   dateLabel.textContent = "CHALLENGE FOR " + new Date(day + "T00:00:00Z").toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
   if (!challenge) {
     nameA.textContent = "Coming soon"; nameB.textContent = "Coming soon";
