@@ -760,6 +760,16 @@ updateDiscoveryButton();
 render();
 initializeAuth();
 loadSharedData();
+
+// Keep the community totals fresh while people are browsing the app.
+setInterval(async () => {
+  try {
+    await refreshCommunityVotes();
+    render();
+  } catch (error) {
+    console.error("Could not refresh community vote totals:",error);
+  }
+}, 15000);
 </script>
 </body>
 </html>
