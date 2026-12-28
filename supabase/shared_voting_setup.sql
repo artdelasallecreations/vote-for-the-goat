@@ -25,5 +25,9 @@ as $$
   group by m.id;
 $$;
 
+-- Table privileges plus row-level security: users can only see their own vote rows.
+grant select, insert on public.votes to authenticated;
+grant usage, select on sequence public.votes_id_seq to authenticated;
+
 revoke all on function public.get_public_vote_totals() from public;
 grant execute on function public.get_public_vote_totals() to anon, authenticated;
