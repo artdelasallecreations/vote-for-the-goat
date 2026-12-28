@@ -333,6 +333,23 @@ footer {
 .goat-card-rarity{display:inline-block;margin-top:7px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--foil) 70%,transparent);border-radius:20px;color:var(--foil);font-size:8px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase}
 .goat-card-edition{text-align:center;color:color-mix(in srgb,var(--foil) 78%,white);font-size:7px;letter-spacing:2px;margin-top:5px}
 .goat-card.locked .goat-card-rarity{border-color:#666;color:#aaa}
+.goat-card{perspective:900px;cursor:pointer;min-height:280px}
+.goat-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.7,.2,1)}
+.goat-card.flipped .goat-card-inner{transform:rotateY(180deg)}
+.goat-card-face{position:absolute;inset:0;padding:13px 12px 12px;display:flex;flex-direction:column;justify-content:space-between;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.goat-card-front{background:transparent}
+.goat-card-back{transform:rotateY(180deg);background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--foil) 22%,#16181d),#101216 70%);text-align:center;align-items:center;border-radius:14px}
+.goat-card-back .back-set{font-size:8px;letter-spacing:1.5px;color:var(--foil);font-weight:900;text-transform:uppercase}
+.goat-card-back .back-emblem{width:44px;height:44px;border:1px solid var(--foil);border-radius:50%;display:grid;place-items:center;color:var(--foil);font-family:Georgia,serif;font-size:19px;margin:8px auto}
+.goat-card-back .back-title{font: bold 15px Georgia,serif;color:#fff0c8}
+.goat-card-back .back-story{font-size:9px;line-height:1.5;color:#d4c8ae;margin:8px 0;max-width:100%}
+.goat-card-back .back-stat{margin-top:auto;border-top:1px solid color-mix(in srgb,var(--foil) 50%,transparent);padding-top:9px;width:100%}
+.goat-card-back .back-stat small{display:block;color:#b9ad94;font-size:7px;letter-spacing:1.5px}
+.goat-card-back .back-stat strong{display:block;color:var(--foil);font: bold 16px Georgia,serif;margin-top:4px}
+.goat-card-back .back-number{font-size:8px;color:#8e887b;letter-spacing:1px;margin-top:8px}
+.goat-card-hint{font-size:7px;letter-spacing:1px;color:#a99b7c;text-align:center;margin-top:4px;text-transform:uppercase}
+.goat-card.locked{cursor:default}
+.goat-card.locked .goat-card-inner{pointer-events:none}
 .goat-card-count{color:var(--lime);font-size:12px;font-weight:800}
 @media(max-width:800px){.goat-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.goat-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.goat-card{padding:11px 9px 10px}}
@@ -781,7 +798,7 @@ async function refreshGoatCardCollection(){
   try{
     const award=await supabaseClient.rpc("sync_goat_card_rewards");
     if(award.error)throw award.error;
-    const result=await supabaseClient.from("goat_card_catalog").select("card_slug,title,subtitle,rarity,card_number,unlock_votes,unlock_categories").order("card_number");
+    const result=await supabaseClient.from("goat_card_catalog").select("card_slug,title,subtitle,rarity,card_number,unlock_votes,unlock_categories,set_name,back_story,stat_label,stat_value").order("card_number");
     if(result.error)throw result.error;
     const owned=await supabaseClient.from("user_goat_cards").select("card_slug,earned_at").eq("user_id",currentUser.id);
     if(owned.error)throw owned.error;
@@ -789,18 +806,28 @@ async function refreshGoatCardCollection(){
     const cards=result.data||[];
     const earned=cards.filter(card=>ownedMap.has(card.card_slug)).length;
     document.getElementById("goatCardCount").textContent=earned+" / "+cards.length+" COLLECTED";
-    message.textContent=earned===cards.length?"Collection complete! You've earned every card currently available.":"Every card has original artwork. Keep voting and exploring to complete the set.";
+    const sets=[...new Set(cards.map(card=>card.set_name||"Foundations Set"))];
+    message.textContent="Your collection has "+cards.length+" cards across "+sets.length+" themed sets. Tap any card you've earned to see its back.";
+    const setCounts={};
+    cards.forEach(card=>{const set=card.set_name||"Foundations Set";setCounts[set]=(setCounts[set]||0)+1;});
     grid.innerHTML=cards.map(card=>{
       const isOwned=ownedMap.has(card.card_slug);
-      const monogram=String(card.card_number).padStart(2,"0");
-      const condition=card.unlock_categories>0?"Explore "+card.unlock_categories+" categories": "Reach "+card.unlock_votes+" votes";
+      const number=String(card.card_number).padStart(3,"0");
+      const condition=card.unlock_categories>0?"Explore "+card.unlock_categories+" categories":"Reach "+card.unlock_votes.toLocaleString()+" votes";
       const rarity=String(card.rarity||"Common").toLowerCase();
-      return '<article class="goat-card rarity-'+rarity+' '+(isOwned?"":"locked")+'"><div class="goat-card-top"><span>VOTE FOR THE GOAT</span><span>#'+monogram+'</span></div><div class="goat-card-art">'+(isOwned?goatCardArtwork(card.card_slug):'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 82 31v38L50 88 18 69V31z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M50 33v25m0 12v1" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>')+'</div><div class="goat-card-bottom"><strong>'+escapeProfileText(isOwned?card.title:"Undiscovered Card")+'</strong><small>'+escapeProfileText(isOwned?card.subtitle:condition)+'</small><span class="goat-card-rarity">'+(isOwned?escapeProfileText(card.rarity):"LOCKED")+'</span><div class="goat-card-edition">VOTE FOR THE GOAT · FIRST EDITION</div></div></article>';
+      const title=isOwned?card.title:"Undiscovered Card";
+      const subtitle=isOwned?card.subtitle:condition;
+      const setName=card.set_name||"Foundations Set";
+      const story=isOwned?(card.back_story||card.subtitle):"This card is still a mystery. Keep voting and exploring arenas to reveal it.";
+      const statLabel=isOwned?(card.stat_label||"COLLECTOR STATUS"):"UNLOCK REQUIREMENT";
+      const statValue=isOwned?(card.stat_value||"MILESTONE EARNED"):condition.toUpperCase();
+      const frontArt=isOwned?goatCardArtwork(card.card_slug):'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 82 31v38L50 88 18 69V31z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M50 33v25m0 12v1" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>';
+      return '<article class="goat-card rarity-'+rarity+' '+(isOwned?"":"locked")+'" '+(isOwned?'onclick="this.classList.toggle(\'flipped\')" role="button" tabindex="0" aria-label="Flip '+escapeProfileText(title)+' card" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.classList.toggle(\'flipped\')}"':'')+'><div class="goat-card-inner"><div class="goat-card-face goat-card-front"><div class="goat-card-top"><span>VOTE FOR THE GOAT</span><span>#'+number+'</span></div><div class="goat-card-art">'+frontArt+'</div><div class="goat-card-bottom"><strong>'+escapeProfileText(title)+'</strong><small>'+escapeProfileText(subtitle)+'</small><span class="goat-card-rarity">'+(isOwned?escapeProfileText(card.rarity):"LOCKED")+'</span><div class="goat-card-edition">'+escapeProfileText(setName)+' · FIRST EDITION</div><div class="goat-card-hint">'+(isOwned?"Tap to view card back":"Keep collecting")+'</div></div></div><div class="goat-card-face goat-card-back"><div class="back-set">'+escapeProfileText(setName)+'</div><div class="back-emblem">G</div><div class="back-title">'+escapeProfileText(title)+'</div><div class="back-story">'+escapeProfileText(story)+'</div><div class="back-stat"><small>'+escapeProfileText(statLabel)+'</small><strong>'+escapeProfileText(statValue)+'</strong></div><div class="back-number">VOTE FOR THE GOAT · CARD #'+number+'</div></div></div></article>';
     }).join("");
   }catch(error){
     console.error("GOAT card collection could not load:",error);
     document.getElementById("goatCardCount").textContent="SETUP REQUIRED";
-    message.textContent="Your card album is ready. Run the new GOAT Card Collection SQL file in Supabase to activate saved rewards.";
+    message.textContent="Your card album couldn't load. Check that the GOAT card SQL setup has completed.";
   }
 }
 
