@@ -206,11 +206,12 @@ footer {
   .create-grid button { grid-column:auto; }
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header>
   <div class="logo">VOTE FOR THE <span>GOAT</span> 🐐</div>
-  <div class="header-tag" id="connectionStatus">CONNECTING TO THE GOAT DATABASE…</div>
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end"><div class="header-tag" id="connectionStatus">CONNECTING TO THE GOAT DATABASE…</div><button class="secondary" id="accountButton" onclick="toggleAccountPanel()">SIGN IN</button></div>
 </header>
 
 <main>
@@ -218,6 +219,22 @@ footer {
     <div class="eyebrow">THE DEBATE STARTS HERE</div>
     <h1>WHO IS THE<br><span>GREATEST?</span></h1>
     <p>Two contenders. One vote. Help decide the GOAT.</p>
+  </section>
+
+  <section class="panel" id="accountPanel" style="display:none;margin-top:0;margin-bottom:28px">
+    <h2>🐐 Your GOAT account</h2>
+    <p id="accountIntro">Sign in or create a free account to take part in the community.</p>
+    <div id="authForm" class="create-grid">
+      <input id="authEmail" type="email" autocomplete="email" placeholder="Email address">
+      <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password (at least 6 characters)">
+      <button class="primary" id="authSubmit" onclick="submitAuth()">SIGN IN</button>
+      <button class="secondary" type="button" id="authModeButton" onclick="toggleAuthMode()">Create a new account</button>
+    </div>
+    <div id="signedInArea" style="display:none">
+      <p id="signedInEmail"></p>
+      <button class="secondary" onclick="signOut()">SIGN OUT</button>
+    </div>
+    <p id="authMessage" role="status"></p>
   </section>
 
   <div class="section-title">
@@ -356,12 +373,86 @@ let matchups = [
 
 const SUPABASE_URL = "https://uuxvwscxmuwdoqdlwlbc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_L7imrTfyOziC7mZuAhNIag_4HI17ZJW";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let authMode = "signin";
+let currentUser = null;
 let databaseCategories = [];
 let current = 0;
 let votes = JSON.parse(localStorage.getItem("goatVotes") || "{}");
 let voted = JSON.parse(localStorage.getItem("goatVoted") || "{}");
 let currentCategory = "All";
 let currentSubcategory = "All";
+
+
+function toggleAccountPanel() {
+  const panel = document.getElementById("accountPanel");
+  panel.style.display = panel.style.display === "none" ? "block" : "none";
+}
+function toggleAuthMode() {
+  authMode = authMode === "signin" ? "signup" : "signin";
+  document.getElementById("authSubmit").textContent = authMode === "signin" ? "SIGN IN" : "CREATE ACCOUNT";
+  document.getElementById("authModeButton").textContent = authMode === "signin" ? "Create a new account" : "I already have an account";
+  document.getElementById("authPassword").autocomplete = authMode === "signin" ? "current-password" : "new-password";
+  document.getElementById("authMessage").textContent = "";
+}
+async function submitAuth() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const message = document.getElementById("authMessage");
+  const button = document.getElementById("authSubmit");
+  if (!email || !password) { message.textContent = "Enter your email and password."; return; }
+  if (password.length < 6) { message.textContent = "Your password must be at least 6 characters."; return; }
+  button.disabled = true;
+  button.textContent = authMode === "signin" ? "SIGNING IN…" : "CREATING ACCOUNT…";
+  message.textContent = "";
+  try {
+    const result = authMode === "signin"
+      ? await supabaseClient.auth.signInWithPassword({email,password})
+      : await supabaseClient.auth.signUp({email,password});
+    if (result.error) throw result.error;
+    if (authMode === "signup" && result.data.user && !result.data.session) {
+      message.textContent = "Account created! Check your email for a confirmation link, then come back here to sign in.";
+    } else {
+      message.textContent = "You're signed in. Welcome to the GOAT community!";
+      currentUser = result.data.user;
+      updateAuthUI();
+    }
+  } catch (error) {
+    message.textContent = error.message || "We couldn't complete that request. Please try again.";
+  } finally {
+    button.disabled = false;
+    button.textContent = authMode === "signin" ? "SIGN IN" : "CREATE ACCOUNT";
+  }
+}
+async function signOut() {
+  const message = document.getElementById("authMessage");
+  const {error} = await supabaseClient.auth.signOut();
+  if (error) { message.textContent = error.message; return; }
+  currentUser = null;
+  updateAuthUI();
+  message.textContent = "You have signed out.";
+}
+function updateAuthUI() {
+  const signedIn = !!currentUser;
+  document.getElementById("authForm").style.display = signedIn ? "none" : "grid";
+  document.getElementById("signedInArea").style.display = signedIn ? "block" : "none";
+  document.getElementById("accountIntro").textContent = signedIn ? "You're signed in and ready to participate." : "Sign in or create a free account to take part in the community.";
+  document.getElementById("signedInEmail").textContent = currentUser ? "Signed in as " + currentUser.email : "";
+  document.getElementById("accountButton").textContent = signedIn ? "MY ACCOUNT" : "SIGN IN";
+}
+async function initializeAuth() {
+  const {data,error} = await supabaseClient.auth.getSession();
+  if (error) {
+    document.getElementById("authMessage").textContent = error.message;
+  } else {
+    currentUser = data.session ? data.session.user : null;
+  }
+  updateAuthUI();
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    currentUser = session ? session.user : null;
+    updateAuthUI();
+  });
+}
 
 async function loadSharedData() {
   const status = document.getElementById("connectionStatus");
@@ -531,6 +622,7 @@ function createMatchup() {
 updateSubcategoryOptions();
 updateCustomSubcategories();
 render();
+initializeAuth();
 loadSharedData();
 </script>
 </body>
