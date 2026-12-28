@@ -315,8 +315,7 @@ footer {
 .goat-card{--foil:#c9a75f;position:relative;isolation:isolate;overflow:hidden;min-width:0;aspect-ratio:3/4.25;border-radius:15px;padding:13px 12px 12px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--foil);background:radial-gradient(ellipse at 50% 35%,#59472a 0%,#282117 48%,#0b0d11 100%);box-shadow:0 10px 26px #0009;transition:transform .2s,box-shadow .2s}
 .goat-card:not(.locked):hover{transform:translateY(-4px);box-shadow:0 15px 32px #000b,0 0 18px #d7b56d22}
 .goat-card:before{content:"";position:absolute;inset:5px;border:1px solid color-mix(in srgb,var(--foil) 65%,transparent);border-radius:11px;pointer-events:none;z-index:-1}
-.goat-card:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.26;mix-blend-mode:screen;background:repeating-linear-gradient(118deg,transparent 0 13px,#fff4 14px,#d7b56d44 15px,transparent 17px 29px),linear-gradient(125deg,transparent 18%,#fff8 31%,#f2d78a66 34%,transparent 49%,transparent 70%,#fff3 78%,transparent 88%);background-size:190% 190%;background-position:0% 0%;transition:background-position .7s ease,opacity .35s ease}
-.goat-card:not(.locked):hover:after{background-position:100% 100%;opacity:.52}
+.goat-card:after{content:none}
 .goat-card-face{z-index:1}
 .goat-card{border:2px solid transparent;background-clip:padding-box;box-shadow:0 10px 26px #0009,inset 0 0 0 1px #f8e3a477,inset 0 0 18px #d7b56d18}
 .goat-card:before{inset:5px;border:1px solid color-mix(in srgb,var(--foil) 82%,#fff);box-shadow:inset 0 0 0 1px #fff2,0 0 8px color-mix(in srgb,var(--foil) 32%,transparent)}
