@@ -297,6 +297,18 @@ footer {
 .profile-progress > div { height:100%; background:var(--lime); width:0; transition:width .25s; }
 @media(max-width:650px) { .profile-grid { grid-template-columns:1fr 1fr; } .profile-columns { grid-template-columns:1fr; } .achievement-grid { grid-template-columns:repeat(2,1fr); } }
 
+
+.daily-challenge { margin:0 0 28px; border-color:#8b7040; background:radial-gradient(ellipse at 50% 0%,#332a1b 0%,#181a1f 68%); }
+.daily-challenge-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.daily-kicker { color:var(--lime); font-size:11px; font-weight:900; letter-spacing:2.4px; }
+.daily-date { color:var(--muted); font-size:12px; }
+.daily-faceoff { display:grid; grid-template-columns:1fr 52px 1fr; align-items:center; gap:12px; margin:20px 0 14px; text-align:center; }
+.daily-contender { font-size:clamp(18px,3.5vw,27px); font-weight:900; overflow-wrap:anywhere; }
+.daily-vs { color:var(--pink); font-size:15px; font-weight:900; font-style:italic; }
+.daily-meta { color:var(--muted); font-size:13px; text-align:center; margin:0 0 15px; }
+.daily-action { display:block; width:100%; max-width:360px; margin:0 auto; }
+.daily-status { color:var(--muted); text-align:center; font-size:12px; margin-top:10px; }
+@media(max-width:600px) { .daily-faceoff { grid-template-columns:1fr 28px 1fr; gap:6px; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -319,6 +331,21 @@ footer {
     <div class="eyebrow">THE PEOPLE DECIDE</div>
     <h1>WHO IS THE<br><span>GREATEST?</span></h1>
     <p>Two contenders. One vote. The community decides.</p>
+  </section>
+
+  <section class="panel daily-challenge" id="dailyChallengePanel">
+    <div class="daily-challenge-top">
+      <div class="daily-kicker">THE DAILY GOAT CHALLENGE</div>
+      <div class="daily-date" id="dailyChallengeDate">A new community challenge every day</div>
+    </div>
+    <div class="daily-faceoff">
+      <div class="daily-contender" id="dailyChallengeA">Loading today's contenders…</div>
+      <div class="daily-vs">VS</div>
+      <div class="daily-contender" id="dailyChallengeB">The community decides</div>
+    </div>
+    <p class="daily-meta" id="dailyChallengeArena">One featured face-off. The same challenge for the whole community.</p>
+    <button class="primary daily-action" id="dailyChallengeButton" onclick="playDailyChallenge()">TAKE TODAY'S CHALLENGE</button>
+    <div class="daily-status" id="dailyChallengeStatus">Today's challenge is loading.</div>
   </section>
 
   <section class="panel" id="accountPanel" style="display:none;margin-top:0;margin-bottom:28px">
@@ -1014,6 +1041,60 @@ function updateHallOfFame() {
   document.getElementById("hallMethod").textContent="All-around GOATs need at least 2 voted face-offs and are ranked by head-to-head win rate, average vote share, then experience. Category champions use the same performance score. Arena popularity is total votes; closest rivalries use the smallest vote margin proportion.";
 }
 
+function getDailyChallenge() {
+  const eligible = matchups.filter(m => m.id != null).slice().sort((a,b) => Number(a.id) - Number(b.id));
+  if (!eligible.length) return null;
+  // UTC makes the featured matchup identical for visitors around the world.
+  const day = new Date().toISOString().slice(0,10);
+  let hash = 2166136261;
+  for (let i=0;i<day.length;i++) hash = Math.imul(hash ^ day.charCodeAt(i),16777619) >>> 0;
+  return eligible[hash % eligible.length];
+}
+function updateDailyChallenge() {
+  const challenge = getDailyChallenge();
+  const dateLabel = document.getElementById("dailyChallengeDate");
+  const nameA = document.getElementById("dailyChallengeA");
+  const nameB = document.getElementById("dailyChallengeB");
+  const arena = document.getElementById("dailyChallengeArena");
+  const status = document.getElementById("dailyChallengeStatus");
+  const button = document.getElementById("dailyChallengeButton");
+  if (!dateLabel || !nameA || !nameB || !arena || !status || !button) return;
+  const day = new Date().toISOString().slice(0,10);
+  dateLabel.textContent = "CHALLENGE FOR " + new Date(day + "T00:00:00Z").toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
+  if (!challenge) {
+    nameA.textContent = "Coming soon"; nameB.textContent = "Coming soon";
+    arena.textContent = "The daily challenge will appear when the shared matchup library loads.";
+    status.textContent = "Connecting to the GOAT database…";
+    button.disabled = true;
+    return;
+  }
+  nameA.textContent = challenge.a;
+  nameB.textContent = challenge.b;
+  arena.textContent = challenge.category + (challenge.subcategory ? " · " + challenge.subcategory : "") + " — one featured face-off for everyone.";
+  const totals = communityVotes[String(challenge.id)] || {A:0,B:0,total:0};
+  const total = totals.total || (totals.A + totals.B);
+  const alreadyVoted = currentUser && votedMatchupIds.has(String(challenge.id));
+  status.textContent = total.toLocaleString() + " community vote" + (total === 1 ? "" : "s") + (alreadyVoted ? " · Your vote is in!" : " · Add your vote to today's community result.");
+  button.disabled = false;
+  button.textContent = alreadyVoted ? "VIEW TODAY'S CHALLENGE" : "TAKE TODAY'S CHALLENGE";
+}
+function playDailyChallenge() {
+  const challenge = getDailyChallenge();
+  if (!challenge) return;
+  globalDiscovery = false;
+  currentCategory = challenge.category;
+  currentSubcategory = challenge.subcategory || "All";
+  updateDiscoveryButton();
+  document.getElementById("categorySelect").value = currentCategory;
+  updateSubcategoryOptions();
+  document.getElementById("subCategorySelect").value = currentSubcategory;
+  document.querySelectorAll(".category").forEach(b => b.classList.toggle("active", b.textContent.trim().replace(/^.*?\s(?=[A-Z])/, "") === currentCategory || b.textContent.trim().includes(currentCategory)));
+  const list = activeMatchups();
+  current = Math.max(0,list.findIndex(m => String(m.id) === String(challenge.id)));
+  render();
+  document.getElementById("matchupSection").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
 function visibleMatchups() {
   return matchups.filter(m =>
     (currentCategory === "All" || m.category === currentCategory) &&
@@ -1060,6 +1141,7 @@ function updateSubcategoryOptions() {
   select.value = currentSubcategory;
 }
 function render() {
+  updateDailyChallenge();
   updateCommunityDashboard();
   updateHallOfFame();
   const list = activeMatchups();
