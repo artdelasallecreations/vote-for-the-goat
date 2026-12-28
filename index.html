@@ -278,7 +278,10 @@ footer {
 
   <div class="section-title">
     <h2 id="matchupTitle">🔥 Today's Face-Off</h2>
-    <button class="secondary" onclick="nextMatchup()">Next matchup ↗</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <button class="secondary" id="discoveryButton" onclick="toggleDiscoveryMode()">🌎 Explore all arenas: ON</button>
+      <button class="secondary" onclick="nextMatchup()">Next matchup ↗</button>
+    </div>
   </div>
 
   <div id="noMatchups" class="panel" style="display:none;text-align:center">
@@ -383,6 +386,8 @@ let votes = JSON.parse(localStorage.getItem("goatVotes") || "{}");
 let voted = JSON.parse(localStorage.getItem("goatVoted") || "{}");
 let currentCategory = "All";
 let currentSubcategory = "All";
+let globalDiscovery = true;
+let seenMatchups = JSON.parse(localStorage.getItem("goatSeenMatchups") || "[]");
 
 
 function toggleAccountPanel() {
@@ -539,6 +544,36 @@ function visibleMatchups() {
     (currentSubcategory === "All" || m.subcategory === currentSubcategory)
   );
 }
+function activeMatchups() {
+  return globalDiscovery ? matchups : visibleMatchups();
+}
+function matchupKey(m) {
+  return String(m.id || [m.category,m.subcategory,m.a,m.b].join("|"));
+}
+function rememberMatchup(m) {
+  const key = matchupKey(m);
+  if (!seenMatchups.includes(key)) seenMatchups.push(key);
+  localStorage.setItem("goatSeenMatchups", JSON.stringify(seenMatchups));
+}
+function toggleDiscoveryMode() {
+  globalDiscovery = !globalDiscovery;
+  if (globalDiscovery) {
+    currentCategory = "All";
+    currentSubcategory = "All";
+    current = 0;
+    document.getElementById("categorySelect").value = "All";
+    updateSubcategoryOptions();
+    document.querySelectorAll(".category").forEach(b => b.classList.toggle("active", b.textContent.trim() === "All"));
+  }
+  updateDiscoveryButton();
+  render();
+}
+function updateDiscoveryButton() {
+  const button = document.getElementById("discoveryButton");
+  if (!button) return;
+  button.textContent = globalDiscovery ? "🌎 Explore all arenas: ON" : "🎯 Explore selected arena";
+  button.style.borderColor = globalDiscovery ? "var(--lime)" : "#454555";
+}
 function updateSubcategoryOptions() {
   const select = document.getElementById("subCategorySelect");
   const options = currentCategory === "All" ? [] : (subcategories[currentCategory] || []);
@@ -549,7 +584,7 @@ function updateSubcategoryOptions() {
   select.value = currentSubcategory;
 }
 function render() {
-  const list = visibleMatchups();
+  const list = activeMatchups();
   const empty = !list.length;
   document.getElementById("noMatchups").style.display = empty ? "block" : "none";
   document.getElementById("matchupSection").style.display = empty ? "none" : "grid";
@@ -584,7 +619,7 @@ function render() {
   });
 }
 function vote(side) {
-  const m = visibleMatchups()[current];
+  const m = activeMatchups()[current];
   const key = m.a + "|" + m.b;
   if (voted[key]) return;
   if (!votes[key]) votes[key] = {A:0,B:0};
@@ -595,11 +630,27 @@ function vote(side) {
   render();
 }
 function nextMatchup() {
-  const list = visibleMatchups();
-  current = (current + 1) % list.length;
+  const list = activeMatchups();
+  if (!list.length) return;
+  const currentMatch = list[current];
+  if (currentMatch) rememberMatchup(currentMatch);
+  let choices = list.filter(m => !seenMatchups.includes(matchupKey(m)) && m !== currentMatch);
+  if (!choices.length) {
+    seenMatchups = currentMatch ? [matchupKey(currentMatch)] : [];
+    localStorage.setItem("goatSeenMatchups", JSON.stringify(seenMatchups));
+    choices = list.filter(m => m !== currentMatch);
+  }
+  if (!choices.length) {
+    document.getElementById("voteCount").textContent = "You've reached the end of this arena. Add more face-offs to keep the debate going!";
+    return;
+  }
+  const next = choices[Math.floor(Math.random() * choices.length)];
+  current = list.indexOf(next);
   render();
 }
 function changeCategory(category) {
+  globalDiscovery = false;
+  updateDiscoveryButton();
   currentCategory = category;
   currentSubcategory = "All";
   current = 0;
@@ -645,6 +696,7 @@ function createMatchup() {
 }
 updateSubcategoryOptions();
 updateCustomSubcategories();
+updateDiscoveryButton();
 render();
 initializeAuth();
 loadSharedData();
