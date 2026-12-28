@@ -531,6 +531,20 @@ footer {
     </div>
   </section>
 
+  <section class="panel" id="goatPulse" style="margin-top:0;margin-bottom:28px;padding:18px 22px">
+    <div class="section-title" style="margin:0 0 12px">
+      <h2 style="font-size:19px">GOAT Pulse</h2>
+      <span class="header-tag">COMMUNITY INSIGHTS</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="secondary" id="pulseClosestTab" onclick="showGoatPulse('closest')" style="padding:8px 12px">CLOSEST BATTLES</button>
+      <button class="secondary" id="pulseRivalriesTab" onclick="showGoatPulse('rivalries')" style="padding:8px 12px">RIVALRIES</button>
+      <button class="secondary" id="pulseUpsetsTab" onclick="showGoatPulse('upsets')" style="padding:8px 12px">UPSETS</button>
+    </div>
+    <div id="goatPulseRows"><div class="score-row">Community battles will appear here as votes come in.</div></div>
+    <div class="leaderboard-note" id="goatPulseNote">Insights are calculated from community voting totals.</div>
+  </section>
+
   <section class="panel" id="voterLeaderboard" style="margin-top:0;margin-bottom:28px">
     <div class="section-title" style="margin-top:0">
       <h2>GOAT Voter Leaderboard</h2>
@@ -1230,6 +1244,51 @@ function updateHallOfFame() {
   document.getElementById("hallMethod").textContent="All-around GOATs need at least 2 voted face-offs and are ranked by head-to-head win rate, average vote share, then experience. Category champions use the same performance score. Arena popularity is total votes; closest rivalries use the smallest vote margin proportion.";
 }
 
+let goatPulseView = "closest";
+function showGoatPulse(view) {
+  goatPulseView = view;
+  updateGoatPulse();
+}
+function updateGoatPulse() {
+  const rows=document.getElementById("goatPulseRows");
+  const note=document.getElementById("goatPulseNote");
+  if(!rows || !note) return;
+  ["closest","rivalries","upsets"].forEach(view=>{
+    const button=document.getElementById("pulse"+view.charAt(0).toUpperCase()+view.slice(1)+"Tab");
+    if(button) {
+      button.style.borderColor=goatPulseView===view?"var(--lime)":"#454555";
+      button.style.color=goatPulseView===view?"var(--lime)":"white";
+    }
+  });
+  const voted=matchups.map(m=>{
+    const v=communityVotes[String(m.id)]||{A:0,B:0,total:0};
+    return {...m,A:v.A||0,B:v.B||0,total:v.total||(v.A||0)+(v.B||0)};
+  }).filter(m=>m.id && m.total>0);
+  if(goatPulseView==="closest") {
+    const close=voted.filter(m=>m.total>=2).sort((a,b)=>Math.abs(a.A-a.B)/a.total-Math.abs(b.A-b.B)/b.total || b.total-a.total).slice(0,5);
+    rows.innerHTML=close.length?close.map(m=>'<div class="score-row"><span class="score-name">'+escapeHtml(m.a)+' vs. '+escapeHtml(m.b)+'<br><span style="color:var(--muted)">'+escapeHtml(m.category)+' · '+escapeHtml(m.subcategory||"General")+'</span></span><span class="score-value">'+Math.abs(m.A-m.B)+' apart · '+m.total+' votes</span></div>').join(""):'<div class="score-row">The closest battles will appear after a few community votes.</div>';
+    note.textContent="Ranked by the smallest vote-margin percentage. Only face-offs with at least 2 votes qualify.";
+    return;
+  }
+  if(goatPulseView==="rivalries") {
+    const pairs=new Map();
+    voted.forEach(m=>{
+      const names=[String(m.a),String(m.b)].sort((a,b)=>a.localeCompare(b));
+      const key=names[0].toLowerCase()+"||"+names[1].toLowerCase();
+      if(!pairs.has(key)) pairs.set(key,{a:names[0],b:names[1],matchups:0,votesA:0,votesB:0,total:0,arenas:new Set()});
+      const p=pairs.get(key);p.matchups++;p.total+=m.total;p.arenas.add(m.category);
+      if(String(m.a).toLowerCase()===names[0].toLowerCase()){p.votesA+=m.A;p.votesB+=m.B;}
+      else {p.votesA+=m.B;p.votesB+=m.A;}
+    });
+    const list=[...pairs.values()].filter(p=>p.matchups>=2).sort((a,b)=>b.matchups-a.matchups||b.total-a.total).slice(0,5);
+    rows.innerHTML=list.length?list.map(p=>'<div class="score-row"><span class="score-name">'+escapeHtml(p.a)+' vs. '+escapeHtml(p.b)+'<br><span style="color:var(--muted)">'+p.matchups+' face-offs · '+p.arenas.size+' categories</span></span><span class="score-value">'+p.votesA+'–'+p.votesB+'</span></div>').join(""):'<div class="score-row">Repeat rivalries will appear when the same two contenders meet in multiple face-offs.</div>';
+    note.textContent="Rivalry totals combine repeated head-to-head pairings across the library; the score is shown in alphabetical contender order.";
+    return;
+  }
+  rows.innerHTML='<div class="score-row"><span class="score-name">True upsets are coming.</span></div><div style="color:var(--muted);font-size:13px;line-height:1.5;padding:4px 0">To identify a real upset, we need to record how the vote leader changes over time. The app currently stores final community totals, so it would be misleading to label a result an upset yet.</div>';
+  note.textContent="No extra tracking or database changes have been added. We'll enable this once the community has enough voting history.";
+}
+
 function getDailyChallenge() {
   const eligible = matchups.filter(m => m.id != null).slice().sort((a,b) => Number(a.id) - Number(b.id));
   if (!eligible.length) return null;
@@ -1333,6 +1392,7 @@ function render() {
   updateDailyChallenge();
   updateCommunityDashboard();
   updateHallOfFame();
+  updateGoatPulse();
   const list = activeMatchups();
   const empty = !list.length;
   document.getElementById("noMatchups").style.display = empty ? "block" : "none";
