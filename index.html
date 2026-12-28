@@ -1,0 +1,413 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101018">
+<title>Vote for the GOAT</title>
+<style>
+:root {
+  --bg:#101018;
+  --panel:#1b1b27;
+  --muted:#a4a4b5;
+  --lime:#c8ff35;
+  --pink:#ff4f91;
+  --white:#fff;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--white);
+  font-family:Arial,Helvetica,sans-serif;
+}
+header {
+  padding:22px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid #30303d;
+}
+.logo { font-size:23px; font-weight:900; letter-spacing:-1px; }
+.logo span { color:var(--lime); }
+.header-tag { color:var(--muted); font-size:12px; }
+main { max-width:1100px; margin:auto; padding:35px 20px 70px; }
+.hero { text-align:center; padding:25px 0 35px; }
+.eyebrow {
+  color:var(--lime);
+  font-size:12px;
+  font-weight:bold;
+  letter-spacing:3px;
+}
+h1 { font-size:clamp(42px,8vw,76px); line-height:.98; margin:15px 0; letter-spacing:-4px; }
+h1 span { color:var(--lime); }
+.hero p { color:var(--muted); font-size:17px; }
+.section-title {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin:25px 0 15px;
+}
+.section-title h2 { margin:0; font-size:21px; }
+select,button,input {
+  font:inherit;
+}
+select,input {
+  background:#242432;
+  color:white;
+  border:1px solid #414151;
+  border-radius:9px;
+  padding:12px;
+}
+.categories {
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  margin-bottom:25px;
+}
+.category {
+  border:1px solid #414151;
+  background:#20202c;
+  color:#ddd;
+  border-radius:30px;
+  padding:9px 15px;
+  cursor:pointer;
+  font-size:13px;
+}
+.category.active {
+  background:var(--lime);
+  color:#111;
+  border-color:var(--lime);
+  font-weight:bold;
+}
+.matchup {
+  display:grid;
+  grid-template-columns:1fr 55px 1fr;
+  align-items:stretch;
+  gap:14px;
+}
+.contender {
+  background:var(--panel);
+  border:1px solid #353543;
+  border-radius:18px;
+  padding:25px 15px;
+  text-align:center;
+  min-width:0;
+  transition:.2s;
+}
+.contender:hover { border-color:var(--lime); transform:translateY(-3px); }
+.contender h3 { font-size:clamp(18px,3vw,27px); margin:10px 0 6px; }
+.contender p { color:var(--muted); margin:0 0 18px; font-size:13px; }
+.symbol {
+  width:100px;
+  height:100px;
+  max-width:100%;
+  margin:auto;
+  display:grid;
+  place-items:center;
+  border-radius:18px;
+  background:#29293a;
+  font-size:53px;
+}
+.vote-button {
+  width:100%;
+  background:var(--lime);
+  border:0;
+  color:#111;
+  border-radius:9px;
+  padding:13px;
+  font-weight:900;
+  cursor:pointer;
+}
+.vote-button:hover { filter:brightness(1.08); }
+.vs {
+  display:grid;
+  place-items:center;
+  color:var(--pink);
+  font-weight:1000;
+  font-size:20px;
+  font-style:italic;
+}
+.result-area { margin-top:22px; }
+.result-bar {
+  height:13px;
+  background:#333342;
+  border-radius:20px;
+  overflow:hidden;
+  display:flex;
+}
+.result-left { background:var(--lime); width:50%; }
+.result-right { background:var(--pink); width:50%; }
+.result-labels {
+  display:flex;
+  justify-content:space-between;
+  color:var(--muted);
+  font-size:13px;
+  margin-top:8px;
+}
+.notice {
+  color:var(--muted);
+  text-align:center;
+  font-size:12px;
+  margin-top:13px;
+}
+.panel {
+  background:var(--panel);
+  border:1px solid #353543;
+  border-radius:16px;
+  padding:22px;
+  margin-top:35px;
+}
+.panel h2 { margin-top:0; }
+.panel p { color:var(--muted); line-height:1.5; }
+.create-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.create-grid input, .create-grid select { width:100%; }
+.create-grid button { grid-column:1/-1; }
+.primary {
+  background:var(--pink);
+  color:white;
+  border:0;
+  border-radius:9px;
+  padding:14px 18px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.secondary {
+  background:#29293a;
+  border:1px solid #454555;
+  color:white;
+  border-radius:9px;
+  padding:11px 15px;
+  cursor:pointer;
+}
+#message { color:var(--lime); min-height:20px; font-size:13px; }
+footer {
+  text-align:center;
+  color:#77778a;
+  border-top:1px solid #30303d;
+  padding:25px;
+  font-size:12px;
+}
+@media(max-width:600px) {
+  header { padding:18px; }
+  .header-tag { display:none; }
+  main { padding:20px 14px 45px; }
+  .matchup { grid-template-columns:1fr 30px 1fr; gap:6px; }
+  .contender { padding:17px 9px; }
+  .symbol { width:75px; height:75px; font-size:39px; }
+  .vote-button { font-size:12px; padding:11px 5px; }
+  .create-grid { grid-template-columns:1fr; }
+  .create-grid button { grid-column:auto; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">VOTE FOR THE <span>GOAT</span> 🐐</div>
+  <div class="header-tag">EVERYTHING CAN COMPETE.</div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="eyebrow">THE DEBATE STARTS HERE</div>
+    <h1>WHO IS THE<br><span>GREATEST?</span></h1>
+    <p>Two contenders. One vote. Help decide the GOAT.</p>
+  </section>
+
+  <div class="section-title">
+    <h2>Choose your arena</h2>
+    <select id="categorySelect" onchange="changeCategory(this.value)">
+      <option>All</option>
+      <option>Music</option>
+      <option>Movies</option>
+      <option>TV</option>
+      <option>Sports</option>
+      <option>Food</option>
+      <option>Books</option>
+      <option>Games</option>
+      <option>Science</option>
+      <option>Nature</option>
+      <option>Geography</option>
+    </select>
+  </div>
+
+  <div class="categories" id="categories">
+    <button class="category active" onclick="changeCategory('All')">All</button>
+    <button class="category" onclick="changeCategory('Music')">🎵 Music</button>
+    <button class="category" onclick="changeCategory('Movies')">🎬 Movies</button>
+    <button class="category" onclick="changeCategory('TV')">📺 TV</button>
+    <button class="category" onclick="changeCategory('Sports')">🏆 Sports</button>
+    <button class="category" onclick="changeCategory('Food')">🍕 Food</button>
+    <button class="category" onclick="changeCategory('Books')">📚 Books</button>
+    <button class="category" onclick="changeCategory('Games')">🎮 Games</button>
+    <button class="category" onclick="changeCategory('Science')">🔬 Science</button>
+    <button class="category" onclick="changeCategory('Nature')">🌎 Nature</button>
+    <button class="category" onclick="changeCategory('Geography')">🗺️ Geography</button>
+  </div>
+
+  <div class="section-title">
+    <h2 id="matchupTitle">🔥 Today's Face-Off</h2>
+    <button class="secondary" onclick="nextMatchup()">Next matchup ↗</button>
+  </div>
+
+  <section class="matchup">
+    <div class="contender">
+      <div class="symbol" id="symbolA">🎸</div>
+      <h3 id="nameA">Queen</h3>
+      <p id="detailA">The legendary rock band</p>
+      <button class="vote-button" onclick="vote('A')">VOTE FOR THIS GOAT</button>
+    </div>
+    <div class="vs">VS</div>
+    <div class="contender">
+      <div class="symbol" id="symbolB">🎤</div>
+      <h3 id="nameB">The Beatles</h3>
+      <p id="detailB">The Fab Four</p>
+      <button class="vote-button" onclick="vote('B')">VOTE FOR THIS GOAT</button>
+    </div>
+  </section>
+
+  <div class="result-area">
+    <div class="result-bar">
+      <div class="result-left" id="barA"></div>
+      <div class="result-right" id="barB"></div>
+    </div>
+    <div class="result-labels">
+      <span id="percentA">50% Queen</span>
+      <span id="percentB">50% The Beatles</span>
+    </div>
+    <div class="notice" id="voteCount">Cast your vote to see the results.</div>
+  </div>
+
+  <section class="panel">
+    <h2>🏆 Create your own face-off</h2>
+    <p>Think two contenders deserve to compete? Start a matchup idea.</p>
+    <div class="create-grid">
+      <input id="customA" placeholder="First contender">
+      <input id="customB" placeholder="Second contender">
+      <select id="customCategory">
+        <option>Music</option><option>Movies</option><option>TV</option>
+        <option>Sports</option><option>Food</option><option>Books</option>
+        <option>Games</option><option>Science</option><option>Nature</option>
+        <option>Geography</option><option>Other</option>
+      </select>
+      <button class="primary" onclick="createMatchup()">SUBMIT YOUR FACE-OFF</button>
+    </div>
+    <p id="message"></p>
+  </section>
+
+  <section class="panel">
+    <h2>🐐 The GOAT philosophy</h2>
+    <p>Musicians, movies, athletes, food, books, inventions, places, animals and everything in between. If people have an opinion about it, it can compete.</p>
+    <p><strong>The debate is yours. Vote for the GOAT.</strong></p>
+  </section>
+</main>
+
+<footer>
+  VOTE FOR THE GOAT · EVERYTHING CAN COMPETE
+  <br><br>Early prototype · Votes and custom matchups are stored only in this browser.
+</footer>
+
+<script>
+const matchups = [
+  {category:"Music",a:"Queen",b:"The Beatles",sa:"🎸",sb:"🎤",da:"The legendary rock band",db:"The Fab Four"},
+  {category:"Movies",a:"The Godfather",b:"The Dark Knight",sa:"🎬",sb:"🦇",da:"Crime movie classic",db:"The superhero epic"},
+  {category:"Sports",a:"Michael Jordan",b:"LeBron James",sa:"🏀",sb:"👑",da:"Basketball legend",db:"Basketball superstar"},
+  {category:"Food",a:"Pizza",b:"Tacos",sa:"🍕",sb:"🌮",da:"The classic favorite",db:"The flavor champion"},
+  {category:"TV",a:"Breaking Bad",b:"The Sopranos",sa:"📺",sb:"🍝",da:"The modern classic",db:"The crime drama icon"},
+  {category:"Books",a:"The Hobbit",b:"Harry Potter",sa:"🧙",sb:"⚡",da:"An epic fantasy journey",db:"The wizarding world"},
+  {category:"Games",a:"Minecraft",b:"Super Mario",sa:"⛏️",sb:"🍄",da:"Build anything",db:"A gaming icon"},
+  {category:"Science",a:"Albert Einstein",b:"Isaac Newton",sa:"🧠",sb:"🍎",da:"Theoretical physics",db:"Classical physics"},
+  {category:"Nature",a:"Lion",b:"Tiger",sa:"🦁",sb:"🐅",da:"King of the jungle",db:"The striped powerhouse"},
+  {category:"Geography",a:"Mount Everest",b:"Grand Canyon",sa:"🏔️",sb:"🏜️",da:"The highest peak",db:"A natural wonder"}
+];
+
+let current = 0;
+let votes = JSON.parse(localStorage.getItem("goatVotes") || "{}");
+let voted = JSON.parse(localStorage.getItem("goatVoted") || "{}");
+let currentCategory = "All";
+
+function visibleMatchups() {
+  return matchups.filter(m => currentCategory === "All" || m.category === currentCategory);
+}
+function render() {
+  const list = visibleMatchups();
+  if (!list.length) return;
+  current = Math.min(current, list.length - 1);
+  const m = list[current];
+  document.getElementById("nameA").textContent = m.a;
+  document.getElementById("nameB").textContent = m.b;
+  document.getElementById("symbolA").textContent = m.sa;
+  document.getElementById("symbolB").textContent = m.sb;
+  document.getElementById("detailA").textContent = m.da;
+  document.getElementById("detailB").textContent = m.db;
+  document.getElementById("matchupTitle").textContent = "🔥 " + m.category + " Face-Off";
+  const key = m.a + "|" + m.b;
+  const v = votes[key] || {A:0,B:0};
+  const total = v.A + v.B;
+  const pa = total ? Math.round(v.A / total * 100) : 50;
+  const pb = 100 - pa;
+  document.getElementById("barA").style.width = pa + "%";
+  document.getElementById("barB").style.width = pb + "%";
+  document.getElementById("percentA").textContent = pa + "% " + m.a;
+  document.getElementById("percentB").textContent = pb + "% " + m.b;
+  document.getElementById("voteCount").textContent = total ? total + " votes in this browser" : "Cast your vote to see the results.";
+  document.querySelectorAll(".vote-button").forEach(b => {
+    b.disabled = !!voted[key];
+    b.textContent = voted[key] ? "VOTE RECORDED" : "VOTE FOR THIS GOAT";
+  });
+}
+function vote(side) {
+  const m = visibleMatchups()[current];
+  const key = m.a + "|" + m.b;
+  if (voted[key]) return;
+  if (!votes[key]) votes[key] = {A:0,B:0};
+  votes[key][side]++;
+  voted[key] = true;
+  localStorage.setItem("goatVotes", JSON.stringify(votes));
+  localStorage.setItem("goatVoted", JSON.stringify(voted));
+  render();
+}
+function nextMatchup() {
+  const list = visibleMatchups();
+  current = (current + 1) % list.length;
+  render();
+}
+function changeCategory(category) {
+  currentCategory = category;
+  current = 0;
+  document.getElementById("categorySelect").value = category;
+  document.querySelectorAll(".category").forEach(b => {
+    b.classList.toggle("active", b.textContent.trim().includes(category) || (category === "All" && b.textContent.trim() === "All"));
+  });
+  render();
+}
+function createMatchup() {
+  const a = document.getElementById("customA").value.trim();
+  const b = document.getElementById("customB").value.trim();
+  const category = document.getElementById("customCategory").value;
+  const message = document.getElementById("message");
+  if (!a || !b) {
+    message.textContent = "Please enter both contenders.";
+    return;
+  }
+  if (a.toLowerCase() === b.toLowerCase()) {
+    message.textContent = "Choose two different contenders.";
+    return;
+  }
+  const submissions = JSON.parse(localStorage.getItem("goatSubmissions") || "[]");
+  submissions.push({a,b,category});
+  localStorage.setItem("goatSubmissions", JSON.stringify(submissions));
+  message.textContent = "Your idea has been saved in this browser! Community submission features are coming later.";
+  document.getElementById("customA").value = "";
+  document.getElementById("customB").value = "";
+}
+render();
+</script>
+</body>
+</html>
