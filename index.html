@@ -373,7 +373,13 @@ async function loadSharedData() {
       fetch(SUPABASE_URL + "/rest/v1/matchups?select=id,category_id,subcategory_id,contender_a,contender_b,symbol_a,symbol_b,detail_a,detail_b&status=eq.active&order=id", {headers})
     ]);
     if (!catResponse.ok || !subResponse.ok || !matchupResponse.ok) {
-      throw new Error("Supabase returned " + [catResponse.status,subResponse.status,matchupResponse.status].join("/"));
+      const responses = [catResponse, subResponse, matchupResponse];
+      const details = await Promise.all(responses.map(async response => {
+        if (response.ok) return response.status + " OK";
+        const body = await response.text();
+        return response.status + " " + body.slice(0, 220);
+      }));
+      throw new Error("Supabase response: " + details.join(" | "));
     }
     const [cats, subs, rows] = await Promise.all([catResponse.json(),subResponse.json(),matchupResponse.json()]);
     if (!cats.length) throw new Error("No active categories were found.");
