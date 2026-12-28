@@ -210,7 +210,7 @@ footer {
 <body>
 <header>
   <div class="logo">VOTE FOR THE <span>GOAT</span> 🐐</div>
-  <div class="header-tag">EVERYTHING CAN COMPETE.</div>
+  <div class="header-tag" id="connectionStatus">CONNECTING TO THE GOAT DATABASE…</div>
 </header>
 
 <main>
@@ -323,11 +323,11 @@ footer {
 
 <footer>
   VOTE FOR THE GOAT · EVERYTHING CAN COMPETE
-  <br><br>Early prototype · Votes and custom matchups are stored only in this browser.
+  <br><br>Connected data is shared. Voting and community submissions are still in prototype mode.
 </footer>
 
 <script>
-const subcategories = {
+let subcategories = {
   Music:["Rock","Classic Rock","Alternative Rock","Pop","Country","Hip-Hop & Rap","R&B","Soul","Jazz","Blues","Metal","Punk","Indie","EDM & Dance","80s","90s","2000s","Singer-Songwriters","Bands","Solo Artists","Soundtracks"],
   Movies:["Comedy","Drama","Horror","Action","Thriller","Science Fiction","Fantasy","Romance","Adventure","Animation","Documentary","Crime & Gangster","Superhero","Musicals","80s Movies","90s Movies","2000s Movies","War & History","Western","Family"],
   TV:["Comedy & Sitcoms","Drama","Crime","Mystery","Reality TV","Documentary","Sci-Fi & Fantasy","Animation","Competition Shows","Miniseries","Classic TV","90s TV","2000s TV","Streaming Originals"],
@@ -340,7 +340,7 @@ const subcategories = {
   Geography:["Mountains","Rivers & Lakes","Beaches & Islands","National Parks","Cities","Countries","Landmarks","Deserts","Waterfalls","Natural Wonders","US States","Travel Destinations"]
 };
 
-const matchups = [
+let matchups = [
   {category:"Music",subcategory:"Classic Rock",a:"Queen",b:"The Beatles",sa:"🎸",sb:"🎤",da:"The legendary rock band",db:"The Fab Four"},
   {category:"Movies",subcategory:"Drama",a:"The Godfather",b:"The Dark Knight",sa:"🎬",sb:"🦇",da:"Crime movie classic",db:"The superhero epic"},
   {category:"Sports",subcategory:"Basketball",a:"Michael Jordan",b:"LeBron James",sa:"🏀",sb:"👑",da:"Basketball legend",db:"Basketball superstar"},
@@ -354,11 +354,63 @@ const matchups = [
   {category:"Geography",subcategory:"Mountains",a:"Mount Everest",b:"Grand Canyon",sa:"🏔️",sb:"🏜️",da:"The highest peak",db:"A natural wonder"}
 ];
 
+const SUPABASE_URL = "https://uuxvwscxmuwdoqdlwlbc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_L7imrTfyOziC7mZuAhNIag_4HI17ZJW";
+let databaseCategories = [];
 let current = 0;
 let votes = JSON.parse(localStorage.getItem("goatVotes") || "{}");
 let voted = JSON.parse(localStorage.getItem("goatVoted") || "{}");
 let currentCategory = "All";
 let currentSubcategory = "All";
+
+async function loadSharedData() {
+  const status = document.getElementById("connectionStatus");
+  const headers = { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY };
+  try {
+    const [catResponse, subResponse, matchupResponse] = await Promise.all([
+      fetch(SUPABASE_URL + "/rest/v1/categories?select=id,name,icon,sort_order&is_active=eq.true&order=sort_order", {headers}),
+      fetch(SUPABASE_URL + "/rest/v1/subcategories?select=id,category_id,name,sort_order&is_active=eq.true&order=sort_order", {headers}),
+      fetch(SUPABASE_URL + "/rest/v1/matchups?select=id,category_id,subcategory_id,contender_a,contender_b,symbol_a,symbol_b,detail_a,detail_b&status=eq.active&order=id", {headers})
+    ]);
+    if (!catResponse.ok || !subResponse.ok || !matchupResponse.ok) {
+      throw new Error("Supabase returned " + [catResponse.status,subResponse.status,matchupResponse.status].join("/"));
+    }
+    const [cats, subs, rows] = await Promise.all([catResponse.json(),subResponse.json(),matchupResponse.json()]);
+    if (!cats.length) throw new Error("No active categories were found.");
+    databaseCategories = cats;
+    const categoryNames = Object.fromEntries(cats.map(c => [c.id,c.name]));
+    const subNames = Object.fromEntries(subs.map(s => [s.id,s.name]));
+    subcategories = {};
+    cats.forEach(c => subcategories[c.name] = []);
+    subs.forEach(s => { if (subcategories[categoryNames[s.category_id]]) subcategories[categoryNames[s.category_id]].push(s.name); });
+    if (rows.length) {
+      matchups = rows.map(m => ({
+        id:m.id, category:categoryNames[m.category_id] || "Other",
+        subcategory:subNames[m.subcategory_id] || "",
+        a:m.contender_a, b:m.contender_b, sa:m.symbol_a || "🏆", sb:m.symbol_b || "🏆",
+        da:m.detail_a || "", db:m.detail_b || ""
+      }));
+    }
+    const categorySelect = document.getElementById("categorySelect");
+    categorySelect.innerHTML = '<option value="All">All categories</option>' + cats.map(c => '<option value="' + c.name.replace(/"/g,"&quot;") + '">' + (c.icon || "") + " " + c.name + "</option>").join("");
+    const chips = document.getElementById("categories");
+    chips.innerHTML = '<button class="category active" onclick="changeCategory(\'All\')">All</button>' +
+      cats.map(c => '<button class="category" onclick="changeCategory(\'' + c.name.replace(/'/g,"\\'") + '\')">' + (c.icon || "") + " " + c.name + "</button>").join("");
+    const customCategory = document.getElementById("customCategory");
+    customCategory.innerHTML = cats.map(c => '<option value="' + c.name.replace(/"/g,"&quot;") + '">' + c.name + "</option>").join("");
+    currentCategory = "All";
+    currentSubcategory = "All";
+    updateSubcategoryOptions();
+    updateCustomSubcategories();
+    render();
+    status.textContent = "CONNECTED TO SHARED DATABASE";
+    status.style.color = "var(--lime)";
+  } catch (error) {
+    console.error("Could not load shared Vote for the GOAT data:", error);
+    status.textContent = "DATABASE CONNECTION NEEDS ATTENTION";
+    status.style.color = "var(--pink)";
+  }
+}
 
 function visibleMatchups() {
   return matchups.filter(m =>
@@ -473,6 +525,7 @@ function createMatchup() {
 updateSubcategoryOptions();
 updateCustomSubcategories();
 render();
+loadSharedData();
 </script>
 </body>
 </html>
