@@ -251,12 +251,24 @@ footer {
     <button class="category" onclick="changeCategory('Geography')">🗺️ Geography</button>
   </div>
 
+  <div class="section-title" style="margin-top:-8px">
+    <h2 style="font-size:15px">Narrow it down</h2>
+    <select id="subCategorySelect" onchange="changeSubcategory(this.value)" disabled>
+      <option value="All">All subcategories</option>
+    </select>
+  </div>
+
   <div class="section-title">
     <h2 id="matchupTitle">🔥 Today's Face-Off</h2>
     <button class="secondary" onclick="nextMatchup()">Next matchup ↗</button>
   </div>
 
-  <section class="matchup">
+  <div id="noMatchups" class="panel" style="display:none;text-align:center">
+    <h2>🚧 This arena is warming up!</h2>
+    <p id="noMatchupsText">There aren't any face-offs in this subcategory yet. Check back soon!</p>
+  </div>
+
+  <section class="matchup" id="matchupSection">
     <div class="contender">
       <div class="symbol" id="symbolA">🎸</div>
       <h3 id="nameA">Queen</h3>
@@ -272,7 +284,7 @@ footer {
     </div>
   </section>
 
-  <div class="result-area">
+  <div class="result-area" id="resultArea">
     <div class="result-bar">
       <div class="result-left" id="barA"></div>
       <div class="result-right" id="barB"></div>
@@ -290,12 +302,13 @@ footer {
     <div class="create-grid">
       <input id="customA" placeholder="First contender">
       <input id="customB" placeholder="Second contender">
-      <select id="customCategory">
+      <select id="customCategory" onchange="updateCustomSubcategories()">
         <option>Music</option><option>Movies</option><option>TV</option>
         <option>Sports</option><option>Food</option><option>Books</option>
         <option>Games</option><option>Science</option><option>Nature</option>
         <option>Geography</option><option>Other</option>
       </select>
+      <select id="customSubcategory"><option value="">Choose a subcategory (optional)</option></select>
       <button class="primary" onclick="createMatchup()">SUBMIT YOUR FACE-OFF</button>
     </div>
     <p id="message"></p>
@@ -314,31 +327,65 @@ footer {
 </footer>
 
 <script>
+const subcategories = {
+  Music:["Rock","Classic Rock","Alternative Rock","Pop","Country","Hip-Hop & Rap","R&B","Soul","Jazz","Blues","Metal","Punk","Indie","EDM & Dance","80s","90s","2000s","Singer-Songwriters","Bands","Solo Artists","Soundtracks"],
+  Movies:["Comedy","Drama","Horror","Action","Thriller","Science Fiction","Fantasy","Romance","Adventure","Animation","Documentary","Crime & Gangster","Superhero","Musicals","80s Movies","90s Movies","2000s Movies","War & History","Western","Family"],
+  TV:["Comedy & Sitcoms","Drama","Crime","Mystery","Reality TV","Documentary","Sci-Fi & Fantasy","Animation","Competition Shows","Miniseries","Classic TV","90s TV","2000s TV","Streaming Originals"],
+  Sports:["Baseball","Basketball","Football","Soccer","Hockey","Tennis","Golf","Boxing & MMA","Track & Field","Olympics","Motorsports","Wrestling","Extreme Sports","College Sports","Legendary Athletes","Teams"],
+  Food:["Pizza","Burgers","BBQ","Tacos & Mexican","Italian","Asian Cuisine","Desserts","Candy & Chocolate","Breakfast","Sandwiches","Wings","Comfort Food","Fast Food","Drinks","Regional Favorites"],
+  Books:["Fantasy","Science Fiction","Mystery & Thriller","Horror","Romance","Classics","文学 & Literary Fiction","Biography & Memoir","Nonfiction","Young Adult","Children's Books","Graphic Novels","Poetry","Adventure"],
+  Games:["Video Games","Board Games","Card Games","Mobile Games","RPGs","Shooters","Sports Games","Platformers","Strategy","Open World","Arcade Classics","Nintendo","PlayStation","Xbox","PC Gaming"],
+  Science:["Physics","Chemistry","Biology","Space & Astronomy","Medicine","Inventions","Technology","Mathematics","Earth Science","科学 Pioneers","Discoveries","Engineering"],
+  Nature:["Mammals","Birds","Reptiles","Ocean Life","Insects","Dinosaurs","Trees & Plants","Flowers","Natural Wonders","Predators","Pets","Extinct Animals","Weather & Phenomena"],
+  Geography:["Mountains","Rivers & Lakes","Beaches & Islands","National Parks","Cities","Countries","Landmarks","Deserts","Waterfalls","Natural Wonders","US States","Travel Destinations"]
+};
+
 const matchups = [
-  {category:"Music",a:"Queen",b:"The Beatles",sa:"🎸",sb:"🎤",da:"The legendary rock band",db:"The Fab Four"},
-  {category:"Movies",a:"The Godfather",b:"The Dark Knight",sa:"🎬",sb:"🦇",da:"Crime movie classic",db:"The superhero epic"},
-  {category:"Sports",a:"Michael Jordan",b:"LeBron James",sa:"🏀",sb:"👑",da:"Basketball legend",db:"Basketball superstar"},
-  {category:"Sports",a:"Babe Ruth",b:"Jackie Robinson",sa:"⚾",sb:"⚾",da:"Baseball icon and home-run pioneer",db:"Baseball legend and barrier-breaking pioneer"},
-  {category:"Food",a:"Pizza",b:"Tacos",sa:"🍕",sb:"🌮",da:"The classic favorite",db:"The flavor champion"},
-  {category:"TV",a:"Breaking Bad",b:"The Sopranos",sa:"📺",sb:"🍝",da:"The modern classic",db:"The crime drama icon"},
-  {category:"Books",a:"The Hobbit",b:"Harry Potter",sa:"🧙",sb:"⚡",da:"An epic fantasy journey",db:"The wizarding world"},
-  {category:"Games",a:"Minecraft",b:"Super Mario",sa:"⛏️",sb:"🍄",da:"Build anything",db:"A gaming icon"},
-  {category:"Science",a:"Albert Einstein",b:"Isaac Newton",sa:"🧠",sb:"🍎",da:"Theoretical physics",db:"Classical physics"},
-  {category:"Nature",a:"Lion",b:"Tiger",sa:"🦁",sb:"🐅",da:"King of the jungle",db:"The striped powerhouse"},
-  {category:"Geography",a:"Mount Everest",b:"Grand Canyon",sa:"🏔️",sb:"🏜️",da:"The highest peak",db:"A natural wonder"}
+  {category:"Music",subcategory:"Classic Rock",a:"Queen",b:"The Beatles",sa:"🎸",sb:"🎤",da:"The legendary rock band",db:"The Fab Four"},
+  {category:"Movies",subcategory:"Drama",a:"The Godfather",b:"The Dark Knight",sa:"🎬",sb:"🦇",da:"Crime movie classic",db:"The superhero epic"},
+  {category:"Sports",subcategory:"Basketball",a:"Michael Jordan",b:"LeBron James",sa:"🏀",sb:"👑",da:"Basketball legend",db:"Basketball superstar"},
+  {category:"Sports",subcategory:"Baseball",a:"Babe Ruth",b:"Jackie Robinson",sa:"⚾",sb:"⚾",da:"Baseball icon and home-run pioneer",db:"Baseball legend and barrier-breaking pioneer"},
+  {category:"Food",subcategory:"Pizza",a:"Pizza",b:"Tacos",sa:"🍕",sb:"🌮",da:"The classic favorite",db:"The flavor champion"},
+  {category:"TV",subcategory:"Drama",a:"Breaking Bad",b:"The Sopranos",sa:"📺",sb:"🍝",da:"The modern classic",db:"The crime drama icon"},
+  {category:"Books",subcategory:"Fantasy",a:"The Hobbit",b:"Harry Potter",sa:"🧙",sb:"⚡",da:"An epic fantasy journey",db:"The wizarding world"},
+  {category:"Games",subcategory:"Video Games",a:"Minecraft",b:"Super Mario",sa:"⛏️",sb:"🍄",da:"Build anything",db:"A gaming icon"},
+  {category:"Science",subcategory:"Physics",a:"Albert Einstein",b:"Isaac Newton",sa:"🧠",sb:"🍎",da:"Theoretical physics",db:"Classical physics"},
+  {category:"Nature",subcategory:"Mammals",a:"Lion",b:"Tiger",sa:"🦁",sb:"🐅",da:"King of the jungle",db:"The striped powerhouse"},
+  {category:"Geography",subcategory:"Mountains",a:"Mount Everest",b:"Grand Canyon",sa:"🏔️",sb:"🏜️",da:"The highest peak",db:"A natural wonder"}
 ];
 
 let current = 0;
 let votes = JSON.parse(localStorage.getItem("goatVotes") || "{}");
 let voted = JSON.parse(localStorage.getItem("goatVoted") || "{}");
 let currentCategory = "All";
+let currentSubcategory = "All";
 
 function visibleMatchups() {
-  return matchups.filter(m => currentCategory === "All" || m.category === currentCategory);
+  return matchups.filter(m =>
+    (currentCategory === "All" || m.category === currentCategory) &&
+    (currentSubcategory === "All" || m.subcategory === currentSubcategory)
+  );
+}
+function updateSubcategoryOptions() {
+  const select = document.getElementById("subCategorySelect");
+  const options = currentCategory === "All" ? [] : (subcategories[currentCategory] || []);
+  select.innerHTML = '<option value="All">All subcategories</option>' +
+    options.map(s => '<option value="' + s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;") + '">' + s + '</option>').join("");
+  select.disabled = currentCategory === "All";
+  if (!options.includes(currentSubcategory)) currentSubcategory = "All";
+  select.value = currentSubcategory;
 }
 function render() {
   const list = visibleMatchups();
-  if (!list.length) return;
+  const empty = !list.length;
+  document.getElementById("noMatchups").style.display = empty ? "block" : "none";
+  document.getElementById("matchupSection").style.display = empty ? "none" : "grid";
+  document.getElementById("resultArea").style.display = empty ? "none" : "block";
+  if (empty) {
+    document.getElementById("matchupTitle").textContent = "🔥 " + (currentSubcategory === "All" ? currentCategory : currentSubcategory) + " Face-Offs";
+    document.getElementById("noMatchupsText").textContent = "We're building this arena now. There aren't any face-offs in " + (currentSubcategory === "All" ? currentCategory : currentSubcategory) + " yet. More competitions are coming!";
+    return;
+  }
   current = Math.min(current, list.length - 1);
   const m = list[current];
   document.getElementById("nameA").textContent = m.a;
@@ -347,7 +394,7 @@ function render() {
   document.getElementById("symbolB").textContent = m.sb;
   document.getElementById("detailA").textContent = m.da;
   document.getElementById("detailB").textContent = m.db;
-  document.getElementById("matchupTitle").textContent = "🔥 " + m.category + " Face-Off";
+  document.getElementById("matchupTitle").textContent = "🔥 " + m.category + (m.subcategory ? " · " + m.subcategory : "") + " Face-Off";
   const key = m.a + "|" + m.b;
   const v = votes[key] || {A:0,B:0};
   const total = v.A + v.B;
@@ -381,17 +428,32 @@ function nextMatchup() {
 }
 function changeCategory(category) {
   currentCategory = category;
+  currentSubcategory = "All";
   current = 0;
   document.getElementById("categorySelect").value = category;
+  updateSubcategoryOptions();
   document.querySelectorAll(".category").forEach(b => {
     b.classList.toggle("active", b.textContent.trim().includes(category) || (category === "All" && b.textContent.trim() === "All"));
   });
   render();
 }
+function changeSubcategory(subcategory) {
+  currentSubcategory = subcategory;
+  current = 0;
+  render();
+}
+function updateCustomSubcategories() {
+  const category = document.getElementById("customCategory").value;
+  const select = document.getElementById("customSubcategory");
+  const options = subcategories[category] || [];
+  select.innerHTML = '<option value="">Choose a subcategory (optional)</option>' +
+    options.map(s => '<option value="' + s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;") + '">' + s + '</option>').join("");
+}
 function createMatchup() {
   const a = document.getElementById("customA").value.trim();
   const b = document.getElementById("customB").value.trim();
   const category = document.getElementById("customCategory").value;
+  const subcategory = document.getElementById("customSubcategory").value;
   const message = document.getElementById("message");
   if (!a || !b) {
     message.textContent = "Please enter both contenders.";
@@ -402,12 +464,14 @@ function createMatchup() {
     return;
   }
   const submissions = JSON.parse(localStorage.getItem("goatSubmissions") || "[]");
-  submissions.push({a,b,category});
+  submissions.push({a,b,category,subcategory});
   localStorage.setItem("goatSubmissions", JSON.stringify(submissions));
   message.textContent = "Your idea has been saved in this browser! Community submission features are coming later.";
   document.getElementById("customA").value = "";
   document.getElementById("customB").value = "";
 }
+updateSubcategoryOptions();
+updateCustomSubcategories();
 render();
 </script>
 </body>
