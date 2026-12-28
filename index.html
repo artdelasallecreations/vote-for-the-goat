@@ -531,6 +531,20 @@ footer {
     </div>
   </section>
 
+  <section class="panel" id="voterLeaderboard" style="margin-top:0;margin-bottom:28px">
+    <div class="section-title" style="margin-top:0">
+      <h2>GOAT Voter Leaderboard</h2>
+      <span class="header-tag">COMMUNITY CHALLENGE</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 14px">The community's most active voters. Only members who choose to appear are shown.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="secondary-button" id="voterAllTime" onclick="loadVoterLeaderboard('all_time')">ALL-TIME</button>
+      <button class="secondary-button" id="voterWeekly" onclick="loadVoterLeaderboard('week')">LAST 7 DAYS</button>
+    </div>
+    <div id="voterLeaderboardRows"><div class="score-row">Loading community voters…</div></div>
+    <div class="leaderboard-note">Rankings use votes cast, arenas explored, and active voting days. Email addresses and private votes are never displayed.</div>
+  </section>
+
   <section class="panel arena-leaderboard" id="arenaLeaderboard">
     <div class="section-title" style="margin-top:0">
       <h2>Arena Leaderboard</h2>
@@ -605,6 +619,15 @@ footer {
         <h3>Your arena breakdown</h3>
         <div id="profileArenaBreakdown"><div class="profile-row">Your favorite arenas will appear here.</div></div>
       </div>
+    </div>
+    <div class="profile-box" style="margin-top:14px">
+      <div class="profile-heading"><div><h3 style="margin:0">Your Public GOAT Username</h3><p style="margin:5px 0 0;font-size:12px;color:var(--muted)">Choose a name and opt in if you'd like to appear on the voter leaderboard.</p></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+        <input id="voterUsername" maxlength="18" minlength="3" placeholder="GOAT_Voter123" style="max-width:260px">
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input id="voterPublicOptIn" type="checkbox"> Show me on the public leaderboard</label>
+        <button class="secondary-button" id="saveVoterProfile" onclick="saveVoterProfile()">SAVE PROFILE</button>
+      </div>
+      <p id="voterProfileMessage" style="font-size:12px;color:var(--muted);margin:8px 0 0">Your username stays private until you opt in.</p>
     </div>
   </section>
 
@@ -765,6 +788,7 @@ function updateAuthUI() {
   const profile = document.getElementById("myGoatProfile");
   if (profile) profile.style.display = signedIn ? "block" : "none";
   updateMyGoatProfile();
+  if(signedIn) loadVoterProfile();
 }
 async function initializeAuth() {
   const {data,error} = await supabaseClient.auth.getSession();
@@ -868,12 +892,53 @@ async function refreshMyVotes() {
     }
   }
   updateMyGoatProfile();
-  if(currentUser) await refreshGoatCardCollection();
+  if(currentUser) { await loadVoterProfile(); await refreshGoatCardCollection(); }
+  await loadVoterLeaderboard(voterLeaderboardPeriod);
   render();
 }
 
 function escapeProfileText(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+let voterLeaderboardPeriod = "all_time";
+async function loadVoterProfile() {
+  const nameInput=document.getElementById("voterUsername");
+  const optIn=document.getElementById("voterPublicOptIn");
+  const note=document.getElementById("voterProfileMessage");
+  if(!currentUser || !nameInput) return;
+  const {data,error}=await supabaseClient.from("voter_profiles").select("username,show_on_leaderboard").eq("user_id",currentUser.id).maybeSingle();
+  if(error){note.textContent="Voter profile setup is not complete yet. Run voter_leaderboard_setup.sql in Supabase.";return;}
+  nameInput.value=data?.username||"";
+  optIn.checked=!!data?.show_on_leaderboard;
+  note.textContent=data?.show_on_leaderboard?"You're opted in and visible on the leaderboard.":"Your username stays private until you opt in.";
+}
+async function saveVoterProfile() {
+  if(!currentUser){document.getElementById("voterProfileMessage").textContent="Sign in to create your voter profile.";return;}
+  const username=document.getElementById("voterUsername").value.trim();
+  const show=document.getElementById("voterPublicOptIn").checked;
+  const note=document.getElementById("voterProfileMessage");
+  if(!/^[A-Za-z0-9_]{3,18}$/.test(username)){note.textContent="Use 3–18 letters, numbers, or underscores.";return;}
+  const button=document.getElementById("saveVoterProfile");
+  button.disabled=true;button.textContent="SAVING…";
+  try{
+    const {error}=await supabaseClient.from("voter_profiles").upsert({user_id:currentUser.id,username,show_on_leaderboard:show,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if(error)throw error;
+    note.textContent=show?"Saved! You're now on the public GOAT Voter Leaderboard.":"Saved! Your username is private and hidden from the leaderboard.";
+    await loadVoterLeaderboard(voterLeaderboardPeriod);
+  }catch(error){note.textContent=/unique|duplicate/i.test(error.message||"")?"That username is already taken. Try another one.":(error.message||"We couldn't save your profile.");}
+  finally{button.disabled=false;button.textContent="SAVE PROFILE";}
+}
+async function loadVoterLeaderboard(period=voterLeaderboardPeriod) {
+  voterLeaderboardPeriod=period;
+  const target=document.getElementById("voterLeaderboardRows");
+  if(!target)return;
+  document.getElementById("voterAllTime").classList.toggle("active",period==="all_time");
+  document.getElementById("voterWeekly").classList.toggle("active",period==="week");
+  target.innerHTML='<div class="score-row">Loading voter rankings…</div>';
+  const {data,error}=await supabaseClient.rpc("get_public_voter_leaderboard",{p_period:period});
+  if(error){target.innerHTML='<div class="score-row">Leaderboard setup needed. Run voter_leaderboard_setup.sql in Supabase.</div>';console.error("Voter leaderboard:",error);return;}
+  if(!data?.length){target.innerHTML='<div class="score-row">No public voters yet. Be the first to opt in from My GOAT Profile!</div>';return;}
+  target.innerHTML=data.map((row,index)=>'<div class="score-row"><strong style="color:var(--lime);min-width:28px">#'+(index+1)+'</strong><strong style="flex:1">'+escapeProfileText(row.username)+'</strong><span>'+Number(row.votes_count).toLocaleString()+' votes</span><span>'+Number(row.arenas_count).toLocaleString()+' arenas</span><span>'+Number(row.active_days).toLocaleString()+' active days</span></div>').join("");
 }
 function updateMyGoatProfile() {
   const panel = document.getElementById("myGoatProfile");
