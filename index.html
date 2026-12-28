@@ -250,6 +250,16 @@ footer {
   .create-grid { grid-template-columns:1fr; }
   .create-grid button { grid-column:auto; }
 }
+
+.arena-leaderboard { margin-top:28px; }
+.leaderboard-row { display:grid; grid-template-columns:34px minmax(0,1fr) auto auto; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid #393948; }
+.leaderboard-row:last-child { border-bottom:0; }
+.leaderboard-rank { color:var(--lime); font-weight:900; font-size:18px; }
+.leaderboard-name { font-weight:bold; overflow-wrap:anywhere; }
+.leaderboard-record { color:var(--muted); font-size:12px; white-space:nowrap; }
+.leaderboard-share { color:var(--lime); font-weight:bold; white-space:nowrap; }
+.leaderboard-note { color:var(--muted); font-size:12px; line-height:1.5; margin-top:12px; }
+@media(max-width:600px) { .leaderboard-row { grid-template-columns:25px minmax(0,1fr) auto; gap:7px; } .leaderboard-record { grid-column:2; grid-row:2; } .leaderboard-share { grid-column:3; grid-row:1 / span 2; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -383,6 +393,15 @@ footer {
         <div id="communitySpotlights"><div class="score-row">The biggest debates will appear here.</div></div>
       </div>
     </div>
+  </section>
+
+  <section class="panel arena-leaderboard" id="arenaLeaderboard">
+    <div class="section-title" style="margin-top:0">
+      <h2>🥇 Arena Leaderboard</h2>
+      <span class="header-tag" id="leaderboardArenaName">CURRENT ARENA</span>
+    </div>
+    <div id="arenaLeaderboardRows"><div class="score-row">Choose an arena to see its leaders.</div></div>
+    <div class="leaderboard-note" id="leaderboardMethod">Rankings are based on community head-to-head vote share. Only face-offs with votes count.</div>
   </section>
 
 
@@ -697,6 +716,65 @@ function updateCommunityDashboard() {
   document.getElementById("communitySpotlights").innerHTML = spotlights.length ? spotlights.join("") : '<div class="score-row">Cast the first votes to light up the scoreboard.</div>';
 }
 
+function updateArenaLeaderboard(currentMatch) {
+  let category = currentCategory;
+  let subcategory = currentSubcategory;
+  if (globalDiscovery && currentMatch) {
+    category = currentMatch.category;
+    subcategory = currentMatch.subcategory || "";
+  }
+  const title = document.getElementById("leaderboardArenaName");
+  const rows = document.getElementById("arenaLeaderboardRows");
+  const note = document.getElementById("leaderboardMethod");
+  if (!title || !rows || !note) return;
+  if (category === "All" || subcategory === "All" || !subcategory) {
+    title.textContent = category === "All" ? "SELECT AN ARENA" : category.toUpperCase();
+    rows.innerHTML = '<div class="score-row">Choose a specific subcategory above to see its leaderboard.</div>';
+    note.textContent = "Each leaderboard ranks contenders only against others in the same arena.";
+    return;
+  }
+  title.textContent = category + " · " + subcategory;
+  const records = new Map();
+  let votedFaceoffs = 0;
+  matchups.filter(m => m.category === category && m.subcategory === subcategory && m.id).forEach(m => {
+    const v = communityVotes[String(m.id)] || {A:0,B:0,total:0};
+    const total = v.total || (v.A + v.B);
+    if (!total) return;
+    votedFaceoffs++;
+    const shareA = v.A / total;
+    const shareB = v.B / total;
+    [[m.a,shareA,v.A],[m.b,shareB,v.B]].forEach(([name,share,votes]) => {
+      if (!records.has(name)) records.set(name,{name,played:0,wins:0,losses:0,ties:0,shareTotal:0,votes:0});
+      const r = records.get(name);
+      r.played++;
+      r.shareTotal += share;
+      r.votes += votes;
+      if (share > 0.5) r.wins++;
+      else if (share < 0.5) r.losses++;
+      else r.ties++;
+    });
+  });
+  const ranked = [...records.values()].sort((a,b) => {
+    const winRateA = (a.wins + a.ties * 0.5) / a.played;
+    const winRateB = (b.wins + b.ties * 0.5) / b.played;
+    if (winRateB !== winRateA) return winRateB - winRateA;
+    const shareA = a.shareTotal / a.played;
+    const shareB = b.shareTotal / b.played;
+    if (shareB !== shareA) return shareB - shareA;
+    return b.votes - a.votes;
+  });
+  if (!ranked.length) {
+    rows.innerHTML = '<div class="score-row">No votes yet. Be the first to shape this arena leaderboard!</div>';
+    note.textContent = "Rankings appear as the community votes on matchups in this arena.";
+    return;
+  }
+  rows.innerHTML = ranked.map((r,i) => {
+    const share = Math.round((r.shareTotal / r.played) * 100);
+    return '<div class="leaderboard-row"><span class="leaderboard-rank">' + (i+1) + '</span><span class="leaderboard-name">' + escapeHtml(r.name) + '</span><span class="leaderboard-record">' + r.wins + 'W · ' + r.losses + 'L · ' + r.ties + 'T</span><span class="leaderboard-share">' + share + '%</span></div>';
+  }).join("");
+  note.textContent = ranked.length + " contenders ranked across " + votedFaceoffs + " face-offs with community votes. Order is based on head-to-head win rate, then average vote share, then total votes. The percentage is each contender's average share of votes in their voted matchups.";
+}
+
 function visibleMatchups() {
   return matchups.filter(m =>
     (currentCategory === "All" || m.category === currentCategory) &&
@@ -750,12 +828,14 @@ function render() {
   document.getElementById("matchupSection").style.display = empty ? "none" : "grid";
   document.getElementById("resultArea").style.display = empty ? "none" : "block";
   if (empty) {
+    updateArenaLeaderboard(null);
     document.getElementById("matchupTitle").textContent = "🔥 " + (currentSubcategory === "All" ? currentCategory : currentSubcategory) + " Face-Offs";
     document.getElementById("noMatchupsText").textContent = "We're building this arena now. There aren't any face-offs in " + (currentSubcategory === "All" ? currentCategory : currentSubcategory) + " yet. More competitions are coming!";
     return;
   }
   current = Math.min(current, list.length - 1);
   const m = list[current];
+  updateArenaLeaderboard(m);
   rememberMatchup(m);
   document.getElementById("nameA").textContent = m.a;
   document.getElementById("nameB").textContent = m.b;
