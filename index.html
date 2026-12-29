@@ -537,6 +537,13 @@ footer {
 .arena-search-result small{color:var(--muted);white-space:nowrap}
 .arena-search-empty{grid-column:1/-1;color:var(--muted);font-size:12px;padding:8px 2px}
 @media(max-width:600px){.arena-search-results{grid-template-columns:1fr}}
+.how-to-play{margin:0 auto 24px;padding:16px 20px;border:1px solid #3d3a31;border-radius:13px;background:linear-gradient(135deg,#1c1c1d,#14161b)}
+.how-to-play-heading{margin:0 0 12px;color:var(--gold);font-size:11px;font-weight:900;letter-spacing:2px;text-align:center}
+.how-to-play-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.how-to-play-step{display:flex;gap:10px;align-items:flex-start;color:#d8d8dc;font-size:13px;line-height:1.45}
+.how-to-play-number{display:grid;place-items:center;flex:none;width:25px;height:25px;border:1px solid #8b744a;border-radius:50%;color:var(--gold);font-size:12px;font-weight:900}
+.how-to-play-step strong{display:block;margin-bottom:2px;color:#fff;font-size:13px}
+@media(max-width:650px){.how-to-play{padding:14px}.how-to-play-steps{grid-template-columns:1fr;gap:10px}.how-to-play-step{align-items:center}}
 .play-mode-label{margin:10px 0 13px;text-align:center;color:#d7b56d;font-size:10px;font-weight:900;letter-spacing:3.2px}
 .play-modes{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:0 0 30px}
 .play-mode{position:relative;isolation:isolate;display:grid;grid-template-columns:94px minmax(0,1fr);align-items:center;gap:15px;min-height:188px;padding:23px 25px;text-align:left;overflow:hidden;border:1px solid #51452f;border-radius:15px;color:#f5f3ee;background:linear-gradient(132deg,#292318 0%,#17191e 48%,#101216 100%);cursor:pointer;transition:transform .22s,border-color .22s,box-shadow .22s}
@@ -581,6 +588,15 @@ footer {
     <div class="eyebrow">THE PEOPLE DECIDE</div>
     <h1>WHO IS THE<br><span>GREATEST?</span></h1>
     <p>Two contenders. One vote. The community decides.</p>
+  </section>
+
+  <section class="how-to-play" id="howToPlay" aria-label="How to play Vote for the GOAT">
+    <h2 class="how-to-play-heading">NEW HERE? HERE'S HOW TO PLAY</h2>
+    <div class="how-to-play-steps">
+      <div class="how-to-play-step"><span class="how-to-play-number">1</span><span><strong>Choose a showdown</strong>Jump into a Random Quest or explore an arena you love.</span></div>
+      <div class="how-to-play-step"><span class="how-to-play-number">2</span><span><strong>Pick your GOAT</strong>Compare the two contenders and vote for the one you think is greatest.</span></div>
+      <div class="how-to-play-step"><span class="how-to-play-number">3</span><span><strong>Join the community</strong>Create a free account to vote, track your profile, and join the voter rankings.</span></div>
+    </div>
   </section>
 
   <section class="panel daily-challenge" id="dailyChallengePanel">
