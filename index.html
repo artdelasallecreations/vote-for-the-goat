@@ -1607,9 +1607,11 @@ function startQuickPlay() {
   currentSubcategory = "All";
   document.getElementById("categorySelect").value = "All";
   updateSubcategoryOptions();
-  document.querySelectorAll(".category").forEach(b => b.classList.toggle("active", b.textContent.trim() === "All"));
+  document.querySelectorAll(".category").forEach(b => b.classList.toggle("active", b.textContent.trim().startsWith("All " ) || b.textContent.trim() === "All"));
   updatePlayModeUI();
   chooseRandomStartingMatchup();
+  // Take the player directly to the surprise showdown after choosing Random Quest.
+  window.setTimeout(() => document.getElementById("matchupSection").scrollIntoView({behavior:"smooth",block:"start"}), 80);
 }
 function startArenaSelection() {
   globalDiscovery = false;
@@ -1769,6 +1771,8 @@ function changeCategory(category) {
     b.classList.toggle("active", b.textContent.trim().includes(category) || (category === "All" && b.textContent.trim() === "All"));
   });
   render();
+  // Once an arena is selected, bring its head-to-head matchup into view.
+  window.setTimeout(() => document.getElementById("matchupSection").scrollIntoView({behavior:"smooth",block:"start"}), 80);
 }
 function changeSubcategory(subcategory) {
   currentSubcategory = subcategory;
