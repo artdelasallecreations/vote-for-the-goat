@@ -344,6 +344,13 @@ footer {
 .achievement small { color:var(--muted); font-size:10px; line-height:1.4; display:block; margin-top:4px; }
 .profile-progress { height:7px; background:#393948; border-radius:9px; overflow:hidden; margin-top:10px; }
 .profile-progress > div { height:100%; background:var(--lime); width:0; transition:width .25s; }
+.xp-panel { margin:12px 0 14px; padding:13px 15px; border:1px solid #655334; border-radius:12px; background:linear-gradient(110deg,rgba(215,181,109,.10),rgba(27,29,35,.72)); }
+.xp-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.xp-level { color:var(--lime); font-size:13px; font-weight:800; letter-spacing:.04em; }
+.xp-total { color:var(--muted); font-size:11px; white-space:nowrap; }
+.xp-track { height:6px; margin-top:9px; overflow:hidden; border-radius:8px; background:#393948; }
+.xp-track > div { height:100%; width:0; background:var(--lime); border-radius:8px; transition:width .3s; }
+.xp-next { margin:6px 0 0; color:var(--muted); font-size:11px; }
 @media(max-width:650px) { .profile-grid { grid-template-columns:1fr 1fr; } .profile-columns { grid-template-columns:1fr; } .achievement-grid { grid-template-columns:repeat(2,1fr); } }
 
 
@@ -862,6 +869,14 @@ footer {
       <div class="profile-stat"><strong id="profileFavorite">—</strong><span>TOP ARENA</span></div>
       <div class="profile-stat"><strong id="profileStreak">—</strong><span>DAY STREAK</span></div>
     </div>
+    <div class="xp-panel" aria-label="GOAT level progress">
+      <div class="xp-top">
+        <div><div class="profile-kicker">YOUR VOTING JOURNEY</div><div class="xp-level" id="profileLevel">LEVEL 1 · ROOKIE</div></div>
+        <div class="xp-total" id="profileXpTotal">0 GOAT XP</div>
+      </div>
+      <div class="xp-track"><div id="profileXpBar"></div></div>
+      <p class="xp-next" id="profileXpNext">Earn XP with every vote. 100 XP to your next level.</p>
+    </div>
     <div class="profile-box" style="margin-bottom:14px">
       <div class="profile-heading"><h3 style="margin:0">Achievements</h3><span class="header-tag" id="profileAchievementCount">0 EARNED</span></div>
       <div class="achievement-grid" id="profileAchievements" style="margin-top:13px"></div>
@@ -1248,6 +1263,15 @@ function updateMyGoatProfile() {
     } else streak = 0;
   }
   document.getElementById("profileStreak").textContent = streak === "—" ? "—" : streak + (streak === 1 ? " day" : " days");
+  const goatXp = total * 10;
+  const goatLevel = Math.floor(goatXp / 100) + 1;
+  const levelNames = ["Rookie","Contender","Challenger","All-Star","Legend","GOAT"];
+  const levelName = levelNames[Math.min(goatLevel - 1,levelNames.length - 1)];
+  const xpIntoLevel = goatXp % 100;
+  document.getElementById("profileLevel").textContent = "LEVEL " + goatLevel + " · " + levelName.toUpperCase();
+  document.getElementById("profileXpTotal").textContent = goatXp.toLocaleString() + " GOAT XP";
+  document.getElementById("profileXpBar").style.width = xpIntoLevel + "%";
+  document.getElementById("profileXpNext").textContent = (100 - xpIntoLevel) + " XP to Level " + (goatLevel + 1) + " · Every vote earns 10 XP.";
   const streakValue = streak === "—" ? 0 : Number(streak);
   const nextStreak = [3,7,30].find(n => streakValue < n) || 30;
   const streakProgress = Math.min(100,streakValue/nextStreak*100);
@@ -1825,6 +1849,9 @@ async function vote(side) {
 
     // Mark the vote locally and move on without waiting for dashboard/profile refreshes.
     votedMatchupIds.add(matchupId);
+    myVoteRows = myVoteRows || [];
+    myVoteRows.unshift({matchup_id:m.id,choice:side,created_at:new Date().toISOString()});
+    updateMyGoatProfile();
     document.getElementById("voteCount").textContent = "Your vote is counted! Next face-off coming up…";
     window.setTimeout(() => nextMatchup(), 900);
 
