@@ -543,9 +543,23 @@ footer {
 
 
 
-  <div class="section-title">
+  <div class="play-mode-label">HOW DO YOU WANT TO PLAY?</div>
+  <div class="play-modes" aria-label="Choose a play mode">
+    <button class="play-mode active" id="quickPlayButton" onclick="startQuickPlay()">
+      <span class="play-mode-icon">⤨</span>
+      <span><strong>QUICK PLAY</strong><small>Surprise me with a random GOAT face-off from any arena.</small></span>
+    </button>
+    <button class="play-mode" id="arenaPlayButton" onclick="startArenaSelection()">
+      <span class="play-mode-icon">▦</span>
+      <span><strong>CHOOSE AN ARENA</strong><small>Pick a category and decide who is the greatest.</small></span>
+    </button>
+  </div>
+  <div class="arena-heading">
     <h2>Choose your arena</h2>
-    <select id="categorySelect" onchange="changeCategory(this.value)">
+    <span>Tap a category to play within that topic.</span>
+  </div>
+  <div class="section-title" style="margin:0 0 12px">
+    <select id="categorySelect" onchange="changeCategory(this.value)" aria-label="Choose a category">
       <option>All</option>
       <option>Music</option>
       <option>Movies</option>
@@ -596,7 +610,6 @@ footer {
   <div class="section-title">
     <h2 id="matchupTitle">Today's Face-Off</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-      <button class="secondary" id="discoveryButton" onclick="toggleDiscoveryMode()">🌎 Explore all arenas: ON</button>
       <button class="secondary" onclick="nextMatchup()">Next matchup ↗</button>
     </div>
   </div>
@@ -1499,6 +1512,27 @@ function rememberMatchup(m) {
   const key = matchupKey(m);
   if (!seenMatchups.includes(key)) seenMatchups.push(key);
   localStorage.setItem("goatSeenMatchups", JSON.stringify(seenMatchups));
+}
+function updatePlayModeUI() {
+  const quick = document.getElementById("quickPlayButton");
+  const arena = document.getElementById("arenaPlayButton");
+  if (quick) quick.classList.toggle("active", globalDiscovery);
+  if (arena) arena.classList.toggle("active", !globalDiscovery);
+}
+function startQuickPlay() {
+  globalDiscovery = true;
+  currentCategory = "All";
+  currentSubcategory = "All";
+  document.getElementById("categorySelect").value = "All";
+  updateSubcategoryOptions();
+  document.querySelectorAll(".category").forEach(b => b.classList.toggle("active", b.textContent.trim() === "All"));
+  updatePlayModeUI();
+  chooseRandomStartingMatchup();
+}
+function startArenaSelection() {
+  globalDiscovery = false;
+  updatePlayModeUI();
+  document.getElementById("categories").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function toggleDiscoveryMode() {
   globalDiscovery = !globalDiscovery;
