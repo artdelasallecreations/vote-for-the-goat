@@ -1238,17 +1238,31 @@ function updateMyGoatProfile() {
 }
 
 
+async function fetchAllRestRows(url, headers, pageSize = 1000) {
+  const allRows = [];
+  for (let start = 0; ; start += pageSize) {
+    const response = await fetch(url, {
+      headers: {...headers, "Range-Unit":"items", "Range":start + "-" + (start + pageSize - 1)}
+    });
+    if (!response.ok) throw new Error("Supabase matchup request failed: " + response.status + " " + (await response.text()).slice(0,220));
+    const page = await response.json();
+    allRows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return allRows;
+}
+
 async function loadSharedData() {
   const status = document.getElementById("connectionStatus");
   const headers = { apikey: SUPABASE_KEY };
   try {
-    const [catResponse, subResponse, matchupResponse] = await Promise.all([
+    const [catResponse, subResponse, rows] = await Promise.all([
       fetch(SUPABASE_URL + "/rest/v1/categories?select=id,name,icon,sort_order&is_active=eq.true&order=sort_order", {headers}),
       fetch(SUPABASE_URL + "/rest/v1/subcategories?select=id,category_id,name,sort_order&is_active=eq.true&order=sort_order", {headers}),
-      fetch(SUPABASE_URL + "/rest/v1/matchups?select=id,category_id,subcategory_id,contender_a,contender_b,symbol_a,symbol_b,detail_a,detail_b&status=eq.active&order=id", {headers})
+      fetchAllRestRows(SUPABASE_URL + "/rest/v1/matchups?select=id,category_id,subcategory_id,contender_a,contender_b,symbol_a,symbol_b,detail_a,detail_b&status=eq.active&order=id", headers)
     ]);
-    if (!catResponse.ok || !subResponse.ok || !matchupResponse.ok) {
-      const responses = [catResponse, subResponse, matchupResponse];
+    if (!catResponse.ok || !subResponse.ok) {
+      const responses = [catResponse, subResponse];
       const details = await Promise.all(responses.map(async response => {
         if (response.ok) return response.status + " OK";
         const body = await response.text();
@@ -1256,7 +1270,7 @@ async function loadSharedData() {
       }));
       throw new Error("Supabase response: " + details.join(" | "));
     }
-    const [cats, subs, rows] = await Promise.all([catResponse.json(),subResponse.json(),matchupResponse.json()]);
+    const [cats, subs] = await Promise.all([catResponse.json(),subResponse.json()]);
     if (!cats.length) throw new Error("No active categories were found.");
     databaseCategories = cats;
     const categoryNames = Object.fromEntries(cats.map(c => [c.id,c.name]));
