@@ -16,7 +16,7 @@ from (values
  ('Movies','90s Comedy Favorites','90s-comedy-favorites',304),
  ('Movies','90s Movie Stars','90s-movie-stars',305),
  ('TV','80s TV Favorites','80s-tv-favorites',301),
- ('TV','90s TV Favorites','90s-tv-favorites',302)
+ ('TV','90s TV Favorites','90s-tv-favorites',302::integer)
 ) as v(category_name,name,slug,sort_order)
 join public.categories c on c.name=v.category_name
 on conflict (category_id,slug) do update
