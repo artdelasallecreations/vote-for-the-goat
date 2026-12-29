@@ -5,17 +5,17 @@
 -- Run in Supabase Dashboard -> SQL Editor -> New query -> paste and Run.
 
 insert into public.subcategories (category_id, name, slug, sort_order, is_active)
-select c.id, v.name, v.slug, v.sort_order::integer, true
+select c.id, v.name, v.slug, v.sort_order, true
 from (values
- ('Music','80s Music Icons','80s-music-icons',301),
- ('Music','90s Music Icons','90s-music-icons',302),
- ('Music','90s Hip-Hop Legends','90s-hip-hop-legends',303),
- ('Movies','80s Movie Classics','80s-movie-classics',301),
- ('Movies','90s Movie Classics','90s-movie-classics',302),
- ('Movies','80s Action Heroes','80s-action-heroes',303),
- ('Movies','90s Comedy Favorites','90s-comedy-favorites',304),
- ('Movies','90s Movie Stars','90s-movie-stars',305),
- ('TV','80s TV Favorites','80s-tv-favorites',301),
+ ('Music','80s Music Icons','80s-music-icons',301::integer),
+ ('Music','90s Music Icons','90s-music-icons',302::integer),
+ ('Music','90s Hip-Hop Legends','90s-hip-hop-legends',303::integer),
+ ('Movies','80s Movie Classics','80s-movie-classics',301::integer),
+ ('Movies','90s Movie Classics','90s-movie-classics',302::integer),
+ ('Movies','80s Action Heroes','80s-action-heroes',303::integer),
+ ('Movies','90s Comedy Favorites','90s-comedy-favorites',304::integer),
+ ('Movies','90s Movie Stars','90s-movie-stars',305::integer),
+ ('TV','80s TV Favorites','80s-tv-favorites',301::integer),
  ('TV','90s TV Favorites','90s-tv-favorites',302::integer)
 ) as v(category_name,name,slug,sort_order)
 join public.categories c on c.name=v.category_name
