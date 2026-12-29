@@ -526,6 +526,17 @@ footer {
 
 
 /* Two-path adventure selector */
+
+.arena-search-wrap{margin:0 0 16px}
+#arenaSearch{display:block;width:100%;max-width:100%;background:#17191f;border:1px solid #51452f;border-radius:11px;padding:14px 16px;color:var(--white);font-size:14px}
+#arenaSearch:focus{outline:2px solid #d7b56d;outline-offset:2px}
+#arenaSearch::placeholder{color:#92939a}
+.arena-search-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.arena-search-result{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 12px;text-align:left;background:#1d1f25;border:1px solid #414151;border-radius:8px;color:#eee;cursor:pointer;font-size:12px}
+.arena-search-result:hover{border-color:var(--lime);background:#292721}
+.arena-search-result small{color:var(--muted);white-space:nowrap}
+.arena-search-empty{grid-column:1/-1;color:var(--muted);font-size:12px;padding:8px 2px}
+@media(max-width:600px){.arena-search-results{grid-template-columns:1fr}}
 .play-mode-label{margin:10px 0 13px;text-align:center;color:#d7b56d;font-size:10px;font-weight:900;letter-spacing:3.2px}
 .play-modes{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:0 0 30px}
 .play-mode{position:relative;isolation:isolate;display:grid;grid-template-columns:94px minmax(0,1fr);align-items:center;gap:15px;min-height:188px;padding:23px 25px;text-align:left;overflow:hidden;border:1px solid #51452f;border-radius:15px;color:#f5f3ee;background:linear-gradient(132deg,#292318 0%,#17191e 48%,#101216 100%);cursor:pointer;transition:transform .22s,border-color .22s,box-shadow .22s}
@@ -622,7 +633,11 @@ footer {
   </div>
   <div class="arena-heading">
     <h2>Choose your arena</h2>
-    <span>Tap a category to play within that topic.</span>
+    <span>Browse a category or search for an arena.</span>
+  </div>
+  <div class="arena-search-wrap">
+    <input id="arenaSearch" type="search" placeholder="Search arenas (e.g. 80s Movies, Classic Rock, Basketball)" aria-label="Search categories and arenas" oninput="renderArenaSearch()">
+    <div id="arenaSearchResults" class="arena-search-results" role="list" aria-live="polite"></div>
   </div>
   <div class="section-title" style="margin:0 0 12px">
     <select id="categorySelect" onchange="changeCategory(this.value)" aria-label="Choose a category">
@@ -1311,6 +1326,7 @@ async function loadSharedData() {
     customCategory.innerHTML = cats.map(c => '<option value="' + c.name.replace(/"/g,"&quot;") + '">' + c.name + "</option>").join("");
     currentCategory = "All";
     currentSubcategory = "All";
+    renderArenaSearch();
     updateSubcategoryOptions();
     updateCustomSubcategories();
     await refreshCommunityVotes();
@@ -1650,6 +1666,47 @@ function updateDiscoveryButton() {
   if (!button) return;
   button.textContent = globalDiscovery ? "Explore all arenas: ON" : "Explore selected arena";
   button.style.borderColor = globalDiscovery ? "var(--lime)" : "#454555";
+}
+function renderArenaSearch() {
+  const input = document.getElementById("arenaSearch");
+  const target = document.getElementById("arenaSearchResults");
+  if (!input || !target) return;
+  const query = input.value.trim().toLocaleLowerCase();
+  if (!query) { target.innerHTML = ""; return; }
+  const arenas = new Map();
+  matchups.forEach(m => {
+    const category = m.category || "Other";
+    const subcategory = m.subcategory || "General";
+    const key = category + "||" + subcategory;
+    if (!arenas.has(key)) arenas.set(key, {category,subcategory});
+  });
+  const matches = [...arenas.values()].filter(a =>
+    a.category.toLocaleLowerCase().includes(query) ||
+    a.subcategory.toLocaleLowerCase().includes(query)
+  ).sort((a,b) => a.category.localeCompare(b.category) || a.subcategory.localeCompare(b.subcategory)).slice(0,12);
+  if (!matches.length) {
+    target.innerHTML = '<div class="arena-search-empty">No active arenas match that search yet. Try another term.</div>';
+    return;
+  }
+  target.innerHTML = matches.map(a =>
+    '<button type="button" class="arena-search-result" onclick="selectArenaSearch(\'' +
+    a.category.replace(/\\/g,"\\\\").replace(/'/g,"\\'") + '\',\'' +
+    a.subcategory.replace(/\\/g,"\\\\").replace(/'/g,"\\'") + '\')">' +
+    '<span>' + escapeHtml(a.subcategory) + '</span><small>' + escapeHtml(a.category) + ' ↗</small></button>'
+  ).join("");
+}
+function selectArenaSearch(category, subcategory) {
+  globalDiscovery = false;
+  currentCategory = category;
+  currentSubcategory = subcategory;
+  current = 0;
+  updatePlayModeUI();
+  document.getElementById("categorySelect").value = category;
+  updateSubcategoryOptions();
+  document.getElementById("subCategorySelect").value = subcategory;
+  document.querySelectorAll(".category").forEach(b => b.classList.toggle("active", b.dataset.category === category));
+  render();
+  document.getElementById("matchupSection").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function updateSubcategoryOptions() {
   const select = document.getElementById("subCategorySelect");
