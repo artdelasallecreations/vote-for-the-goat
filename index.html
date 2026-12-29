@@ -1277,9 +1277,9 @@ async function loadSharedData() {
     const chips = document.getElementById("categories");
     const arenaGroups = [
       {title:"ALL ARENAS",subtitle:"Every matchup, every world",names:["All"]},
-      {title:"SPORTS",subtitle:"Athletes, teams and legends",names:["Sports"]},
-      {title:"ENTERTAINMENT",subtitle:"Music, movies, television and gaming",names:["Music","Movies","TV","Games"]},
-      {title:"POTPOURRI",subtitle:"A little bit of everything",names:cats.map(x=>x.name).filter(name=>!["Sports","Music","Movies","TV","Games"].includes(name))}
+      {title:"COMPETITION",subtitle:"Sports, games, athletes and gaming",names:["Sports","Games"]},
+      {title:"ENTERTAINMENT",subtitle:"Music, movies, television and pop culture",names:["Music","Movies","TV"]},
+      {title:"POTPOURRI",subtitle:"A little bit of everything",names:cats.map(x=>x.name).filter(name=>!["Sports","Games","Music","Movies","TV"].includes(name))}
     ];
     const matchupCounts = matchups.reduce((counts,m)=>{counts[m.category]=(counts[m.category]||0)+1;return counts;},{});
     chips.innerHTML = arenaGroups.map(group=>{
