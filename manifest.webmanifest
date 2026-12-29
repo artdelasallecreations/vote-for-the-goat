@@ -1,19 +1,30 @@
 {
+  "id": "/",
   "name": "Vote for the GOAT",
   "short_name": "Vote GOAT",
   "description": "Two contenders. One vote. The community decides.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "background_color": "#0b0c0f",
   "theme_color": "#0b0c0f",
   "orientation": "portrait",
   "icons": [
     {
       "src": "/goat-app-icon.svg",
-      "sizes": "any",
+      "sizes": "192x192",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/goat-app-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
