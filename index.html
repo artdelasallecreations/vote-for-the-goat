@@ -878,6 +878,7 @@ async function submitAuth() {
       message.textContent = "You're signed in. Welcome to the GOAT community!";
       currentUser = result.data.user;
       updateAuthUI();
+      if (globalDiscovery && currentCategory === "All") chooseRandomStartingMatchup();
     }
   } catch (error) {
     message.textContent = error.message || "We couldn't complete that request. Please try again.";
@@ -1205,7 +1206,7 @@ async function loadSharedData() {
     updateCustomSubcategories();
     await refreshCommunityVotes();
     await refreshMyVotes();
-    render();
+    chooseRandomStartingMatchup();
     status.textContent = "CONNECTED · COMMUNITY VOTES LIVE";
     status.style.color = "var(--lime)";
   } catch (error) {
@@ -1476,6 +1477,20 @@ function visibleMatchups() {
 }
 function activeMatchups() {
   return globalDiscovery ? matchups : visibleMatchups();
+}
+function chooseRandomStartingMatchup() {
+  const list = activeMatchups();
+  if (!list.length) return;
+  let choices = list.filter(m => !seenMatchups.includes(matchupKey(m)));
+  if (!choices.length) {
+    seenMatchups = [];
+    localStorage.setItem("goatSeenMatchups", JSON.stringify(seenMatchups));
+    choices = list.slice();
+  }
+  const selected = choices[Math.floor(Math.random() * choices.length)];
+  current = list.indexOf(selected);
+  rememberMatchup(selected);
+  render();
 }
 function matchupKey(m) {
   return String(m.id || [m.category,m.subcategory,m.a,m.b].join("|"));
