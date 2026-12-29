@@ -1,0 +1,19 @@
+{
+  "name": "Vote for the GOAT",
+  "short_name": "Vote GOAT",
+  "description": "Two contenders. One vote. The community decides.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0c0f",
+  "theme_color": "#0b0c0f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/goat-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
