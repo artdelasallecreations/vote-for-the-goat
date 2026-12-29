@@ -1804,33 +1804,50 @@ function updateSubcategoryOptions() {
   if (!options.includes(currentSubcategory)) currentSubcategory = "All";
   select.value = currentSubcategory;
 }
-const movieImageCache = new Map();
-let movieImageRequestToken = 0;
+const contenderImageCache = new Map();
+let contenderImageRequestToken = 0;
 
-async function findMoviePoster(title) {
-  const cacheKey = String(title || "").trim().toLowerCase();
-  if (!cacheKey) return null;
-  if (movieImageCache.has(cacheKey)) return movieImageCache.get(cacheKey);
+function imageSearchContext(category, subcategory) {
+  const contexts = {
+    Movies:"film movie",
+    TV:"television series",
+    Music:"musician band",
+    Sports:"athlete sports",
+    Games:"video game",
+    Food:"food dish",
+    Books:"book author",
+    Science:"science",
+    Nature:"animal plant",
+    Geography:"landmark place"
+  };
+  return [subcategory, contexts[category] || category || ""].filter(Boolean).join(" ");
+}
+
+async function findContenderImage(name, category, subcategory) {
+  const cacheKey = [category,subcategory,name].join("|").toLowerCase();
+  if (!name) return null;
+  if (contenderImageCache.has(cacheKey)) return contenderImageCache.get(cacheKey);
   try {
+    const query = name + " " + imageSearchContext(category,subcategory);
     const params = new URLSearchParams({
-      action:"query", generator:"search", gsrsearch:title + " film",
+      action:"query", generator:"search", gsrsearch:query,
       gsrlimit:"1", prop:"pageimages", piprop:"thumbnail",
-      pithumbsize:"600", format:"json", origin:"*"
+      pithumbsize:"700", format:"json", origin:"*"
     });
     const response = await fetch("https://en.wikipedia.org/w/api.php?" + params.toString());
-    if (!response.ok) throw new Error("Wikipedia image lookup failed");
+    if (!response.ok) throw new Error("Image lookup failed");
     const data = await response.json();
     const page = data.query && data.query.pages ? Object.values(data.query.pages)[0] : null;
     const imageUrl = page && page.thumbnail && page.thumbnail.source ? page.thumbnail.source : null;
-    movieImageCache.set(cacheKey,imageUrl);
+    contenderImageCache.set(cacheKey,imageUrl);
     return imageUrl;
   } catch (error) {
-    movieImageCache.set(cacheKey,null);
+    contenderImageCache.set(cacheKey,null);
     return null;
   }
 }
 
-function setContenderImage(elementId, imageUrl, title, fallbackSymbol) {
+function setContenderImage(elementId, imageUrl, title, fallbackSymbol, category) {
   const element = document.getElementById(elementId);
   if (!element) return;
   if (!imageUrl) {
@@ -1840,7 +1857,7 @@ function setContenderImage(elementId, imageUrl, title, fallbackSymbol) {
   }
   const img = document.createElement("img");
   img.src = imageUrl;
-  img.alt = title + " movie artwork";
+  img.alt = title + " " + (category || "contender") + " image";
   img.loading = "lazy";
   img.referrerPolicy = "no-referrer";
   img.onerror = () => {
@@ -1851,24 +1868,16 @@ function setContenderImage(elementId, imageUrl, title, fallbackSymbol) {
   element.replaceChildren(img);
 }
 
-async function loadMovieMatchupImages(matchup) {
-  const token = ++movieImageRequestToken;
-  const symbolA = document.getElementById("symbolA");
-  const symbolB = document.getElementById("symbolB");
-  if (!matchup || matchup.category !== "Movies") {
-    [symbolA,symbolB].forEach((element,index) => {
-      element.classList.remove("has-image");
-      element.textContent = index === 0 ? (matchup ? matchup.sa : "🏆") : (matchup ? matchup.sb : "🏆");
-    });
-    return;
-  }
+async function loadMatchupImages(matchup) {
+  const token = ++contenderImageRequestToken;
+  if (!matchup) return;
   const [imageA,imageB] = await Promise.all([
-    findMoviePoster(matchup.a),
-    findMoviePoster(matchup.b)
+    findContenderImage(matchup.a,matchup.category,matchup.subcategory),
+    findContenderImage(matchup.b,matchup.category,matchup.subcategory)
   ]);
-  if (token !== movieImageRequestToken) return;
-  setContenderImage("symbolA",imageA,matchup.a,matchup.sa);
-  setContenderImage("symbolB",imageB,matchup.b,matchup.sb);
+  if (token !== contenderImageRequestToken) return;
+  setContenderImage("symbolA",imageA,matchup.a,matchup.sa,matchup.category);
+  setContenderImage("symbolB",imageB,matchup.b,matchup.sb,matchup.category);
 }
 
 function render() {
@@ -1895,7 +1904,7 @@ function render() {
   document.getElementById("nameB").textContent = m.b;
   document.getElementById("symbolA").textContent = m.sa;
   document.getElementById("symbolB").textContent = m.sb;
-  loadMovieMatchupImages(m);
+  loadMatchupImages(m);
   document.getElementById("detailA").textContent = m.da;
   document.getElementById("detailB").textContent = m.db;
   document.getElementById("matchupTitle").textContent = m.category + (m.subcategory ? " · " + m.subcategory : "") + " Face-Off";
