@@ -19,9 +19,8 @@ from (values
   ('EDM & Dance', 'edm-dance', 110)
 ) as v(name, slug, sort_order)
 join public.categories c on c.name = 'Music'
-on conflict (category_id, slug) do update
-set name = excluded.name,
-    sort_order = excluded.sort_order,
+on conflict (category_id, name) do update
+set sort_order = excluded.sort_order,
     is_active = true;
 
 with contenders(arena_name, contender) as (
