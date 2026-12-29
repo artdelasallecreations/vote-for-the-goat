@@ -1808,7 +1808,6 @@ async function vote(side) {
   buttons.forEach(b => b.disabled = true);
   document.getElementById("voteCount").textContent = "Recording your community vote…";
   try {
-    let voteSaved = false;
     const {error} = await supabaseClient.from("votes").insert({
       matchup_id:m.id,
       user_id:currentUser.id,
@@ -1818,21 +1817,20 @@ async function vote(side) {
       if (error.code === "23505") {
         votedMatchupIds.add(matchupId);
         document.getElementById("voteCount").textContent = "You've already voted in this face-off.";
-      } else {
-        throw error;
+        render();
+        return;
       }
-    } else {
-      voteSaved = true;
-      votedMatchupIds.add(matchupId);
-      document.getElementById("voteCount").textContent = "Your vote is counted in the community!";
+      throw error;
     }
-    await refreshCommunityVotes();
-    await refreshMyVotes();
-    render();
-    if (voteSaved) {
-      document.getElementById("voteCount").textContent = "Your vote is counted! Loading the next face-off…";
-      window.setTimeout(() => nextMatchup(), 700);
-    }
+
+    // Mark the vote locally and move on without waiting for dashboard/profile refreshes.
+    votedMatchupIds.add(matchupId);
+    document.getElementById("voteCount").textContent = "Your vote is counted! Next face-off coming up…";
+    window.setTimeout(() => nextMatchup(), 900);
+
+    // Refresh community totals and the personal profile in the background.
+    refreshCommunityVotes().then(() => render()).catch(error => console.warn("Community totals refresh failed:", error));
+    refreshMyVotes().catch(error => console.warn("Personal vote history refresh failed:", error));
   } catch (error) {
     document.getElementById("voteCount").textContent = "Vote couldn't be saved: " + (error.message || "Please try again.");
     buttons.forEach(b => b.disabled = false);
