@@ -717,6 +717,7 @@ footer {
   <div class="section-title">
     <h2 id="matchupTitle">Today's Face-Off</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <button class="secondary" onclick="shareCurrentMatchup()">Share this matchup ↗</button>
       <button class="secondary" onclick="nextMatchup()">Next matchup ↗</button>
     </div>
   </div>
@@ -1391,7 +1392,19 @@ async function loadSharedData() {
     updateCustomSubcategories();
     await refreshCommunityVotes();
     await refreshMyVotes();
-    chooseRandomStartingMatchup();
+    // Open a specific face-off when someone arrives through a shared matchup link.
+    const sharedMatchupId = new URLSearchParams(window.location.search).get("matchup");
+    const sharedMatchupIndex = sharedMatchupId ? matchups.findIndex(m => String(m.id) === sharedMatchupId) : -1;
+    if (sharedMatchupIndex >= 0) {
+      globalDiscovery = true;
+      currentCategory = "All";
+      currentSubcategory = "All";
+      current = sharedMatchupIndex;
+      render();
+      window.setTimeout(() => document.getElementById("matchupSection").scrollIntoView({behavior:"smooth",block:"center"}), 180);
+    } else {
+      chooseRandomStartingMatchup();
+    }
     status.textContent = "CONNECTED · COMMUNITY VOTES LIVE";
     status.style.color = "var(--lime)";
   } catch (error) {
@@ -1864,6 +1877,27 @@ async function vote(side) {
   } catch (error) {
     document.getElementById("voteCount").textContent = "Vote couldn't be saved: " + (error.message || "Please try again.");
     buttons.forEach(b => b.disabled = false);
+  }
+}
+async function shareCurrentMatchup() {
+  const m = activeMatchups()[current];
+  if (!m || !m.id) return;
+  const shareUrl = window.location.origin + window.location.pathname + "?matchup=" + encodeURIComponent(m.id);
+  const shareTitle = m.a + " vs. " + m.b + " | Vote for the GOAT";
+  const shareText = "Settle this debate: who is the GOAT — " + m.a + " or " + m.b + "? Cast your vote!";
+  try {
+    if (navigator.share) {
+      await navigator.share({title:shareTitle,text:shareText,url:shareUrl});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(shareText + " " + shareUrl);
+      document.getElementById("voteCount").textContent = "Matchup link copied! Send it to a friend and settle the debate.";
+    } else {
+      window.prompt("Copy this matchup link and send it to a friend:", shareUrl);
+    }
+  } catch (error) {
+    if (error && error.name !== "AbortError") {
+      document.getElementById("voteCount").textContent = "Couldn't open sharing. You can copy this link: " + shareUrl;
+    }
   }
 }
 function nextMatchup() {
