@@ -3,7 +3,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vote GOAT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b0c0f">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/goat-app-icon.svg">
@@ -575,6 +579,42 @@ footer {
 .play-mode:hover .play-mode-cta span{transform:translate(3px,-3px)}
 .play-mode-index{position:absolute;right:15px;bottom:12px;color:#c5a66566;font:italic 12px Georgia,serif}
 @media(max-width:680px){.play-modes{grid-template-columns:1fr;gap:10px}.play-mode{min-height:145px;grid-template-columns:76px minmax(0,1fr);padding:17px 18px;gap:14px}.play-mode-art{width:68px;height:91px}.play-mode-icon{font-size:41px}.play-mode-copy strong{font-size:20px}.play-mode-index{right:11px;bottom:8px}}
+
+
+/* Mobile app polish: comfortable touch targets and safe-area spacing */
+html { -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+body { min-height:100svh; }
+button, a, select, input { touch-action:manipulation; }
+@media(max-width:600px) {
+  header { padding-top:calc(12px + env(safe-area-inset-top)); }
+  main { padding-bottom:calc(45px + env(safe-area-inset-bottom)); }
+  .hero { padding:18px 0 23px; }
+  .hero h1 { letter-spacing:-2px; }
+  .hero p { font-size:15px; line-height:1.45; }
+  .panel { padding:17px 14px; margin-top:25px; }
+  .matchup { grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr); gap:7px; }
+  .contender { padding:15px 8px; }
+  .contender h3 { font-size:clamp(15px,4.2vw,20px); overflow-wrap:anywhere; }
+  .contender p { font-size:12px; line-height:1.35; }
+  .symbol { width:min(75px,100%); height:auto; aspect-ratio:1; }
+  .vote-button { min-height:48px; }
+  .category, .secondary, .primary, .secondary-button,
+  #accountButton, select, input { min-height:44px; }
+  .arena-group-buttons { gap:7px; }
+  .category { padding:10px 11px; }
+  .section-title { align-items:flex-start; }
+  .daily-faceoff { grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr); gap:6px; }
+  .daily-contender { overflow-wrap:anywhere; }
+  .create-grid input, .create-grid select { width:100%; min-height:46px; }
+  .contender:hover { transform:none; box-shadow:none; }
+}
+@media(max-width:360px) {
+  .logo { font-size:13px; }
+  .logo-mark { width:27px; height:31px; }
+  .matchup { grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr); gap:5px; }
+  .contender { padding:13px 6px; }
+  .vote-button { font-size:11px; }
+}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
