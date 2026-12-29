@@ -5,6 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b0c0f">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/goat-app-icon.svg">
+<link rel="apple-touch-icon" href="/goat-app-icon.svg">
 <meta name="description" content="Vote head-to-head, explore the arenas, and help the community decide who is the Greatest of All Time.">
 <link rel="canonical" href="https://voteforthegoat.app/">
 <meta property="og:type" content="website">
@@ -1958,6 +1961,16 @@ setInterval(async () => {
     console.error("Could not refresh community vote totals:",error);
   }
 }, 15000);
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(error => {
+      console.warn("App install support could not start:", error);
+    });
+  });
+}
 </script>
 </body>
 </html>
