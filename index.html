@@ -80,19 +80,58 @@ select,input {
   padding:12px;
 }
 .categories {
-  display:flex;
-  gap:9px;
-  flex-wrap:wrap;
+  display:grid;
+  grid-template-columns:1fr;
+  gap:14px;
   margin-bottom:25px;
 }
+.arena-group {
+  background:linear-gradient(145deg,rgba(31,32,39,.88),rgba(18,19,24,.92));
+  border:1px solid #34363e;
+  border-radius:13px;
+  padding:13px;
+}
+.arena-group-heading {
+  display:flex;
+  align-items:baseline;
+  gap:9px;
+  margin:0 0 10px;
+  color:var(--gold);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:1.35px;
+  text-transform:uppercase;
+}
+.arena-group-heading span {
+  color:var(--muted);
+  font-size:10px;
+  font-weight:500;
+  letter-spacing:.35px;
+  text-transform:none;
+}
+.arena-group-buttons {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
 .category {
+  display:flex;
+  align-items:center;
+  gap:7px;
   border:1px solid #414151;
   background:#20202c;
   color:#ddd;
-  border-radius:30px;
-  padding:9px 15px;
+  border-radius:9px;
+  padding:10px 12px;
   cursor:pointer;
   font-size:13px;
+  transition:border-color .15s ease,background .15s ease;
+}
+.category:hover { border-color:var(--gold); background:#292721; }
+.category-count {
+  color:var(--muted);
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
 }
 .category.active {
   background:var(--lime);
@@ -100,6 +139,7 @@ select,input {
   border-color:var(--lime);
   font-weight:bold;
 }
+.category.active .category-count { color:#252515; }
 .matchup {
   display:grid;
   grid-template-columns:1fr 55px 1fr;
@@ -1235,8 +1275,24 @@ async function loadSharedData() {
     const categorySelect = document.getElementById("categorySelect");
     categorySelect.innerHTML = '<option value="All">All categories</option>' + cats.map(c => '<option value="' + c.name.replace(/"/g,"&quot;") + '">' + (c.icon || "") + " " + c.name + "</option>").join("");
     const chips = document.getElementById("categories");
-    chips.innerHTML = '<button class="category active" onclick="changeCategory(\'All\')">All</button>' +
-      cats.map(c => '<button class="category" onclick="changeCategory(\'' + c.name.replace(/'/g,"\\'") + '\')">' + (c.icon || "") + " " + c.name + "</button>").join("");
+    const arenaGroups = [
+      {title:"ALL ARENAS",subtitle:"Every matchup, every world",names:["All"]},
+      {title:"SPORTS",subtitle:"Athletes, teams and legends",names:["Sports"]},
+      {title:"ENTERTAINMENT",subtitle:"Music, movies, television and gaming",names:["Music","Movies","TV","Games"]},
+      {title:"POTPOURRI",subtitle:"A little bit of everything",names:cats.map(x=>x.name).filter(name=>!["Sports","Music","Movies","TV","Games"].includes(name))}
+    ];
+    const matchupCounts = matchups.reduce((counts,m)=>{counts[m.category]=(counts[m.category]||0)+1;return counts;},{});
+    chips.innerHTML = arenaGroups.map(group=>{
+      const buttons=group.names.map(name=>{
+        const item=cats.find(x=>x.name===name);
+        const icon=item&&item.icon?item.icon+" ":"";
+        const count=name==="All"?matchups.length:(matchupCounts[name]||0);
+        const safeName=name.replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+        return '<button class="category'+(name==="All"?' active':'')+'" data-category="'+name.replace(/"/g,"&quot;")+'" onclick="changeCategory(\''+safeName+'\')">'+icon+name+' <span class="category-count">'+count+'</span></button>';
+      }).join("");
+      if(!buttons)return "";
+      return '<section class="arena-group"><h3 class="arena-group-heading">'+group.title+' <span>'+group.subtitle+'</span></h3><div class="arena-group-buttons">'+buttons+'</div></section>';
+    }).join("");
     const customCategory = document.getElementById("customCategory");
     customCategory.innerHTML = cats.map(c => '<option value="' + c.name.replace(/"/g,"&quot;") + '">' + c.name + "</option>").join("");
     currentCategory = "All";
