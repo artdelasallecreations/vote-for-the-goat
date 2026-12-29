@@ -1015,7 +1015,7 @@ async function submitAuth() {
   try {
     const result = authMode === "signin"
       ? await supabaseClient.auth.signInWithPassword({email,password})
-      : await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:"https://artdelasallecreations.github.io/vote-for-the-goat/"}});
+      : await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:"https://voteforthegoat.app/"}});
     if (result.error) throw result.error;
     if (authMode === "signup" && result.data.user && !result.data.session) {
       message.textContent = "Account created! Check your email for a confirmation link, then come back here to sign in.";
@@ -1044,7 +1044,7 @@ async function resendConfirmation() {
     const {error} = await supabaseClient.auth.resend({
       type: "signup",
       email,
-      options: {emailRedirectTo: "https://artdelasallecreations.github.io/vote-for-the-goat/"}
+      options: {emailRedirectTo: "https://voteforthegoat.app/"}
     });
     if (error) throw error;
     message.textContent = "If this account needs confirmation, a new email has been requested. Check your inbox and spam folder.";
